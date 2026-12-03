@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Otiyot Rain</string>
+    <string name="about_title">About Otiyot Rain</string>
+    <string name="about_back">Back to the game</string>
+    <string name="about_version">Version %1$s, made by HappyPuppyApps</string>
+    <string name="about_privacy_heading">Privacy</string>
+    <string name="about_privacy">Otiyot Rain collects no data. It has no ads, no accounts, no purchases, no analytics and no internet permission.\n\nYour best score and sound setting are saved on your device, and in your Android backup if you have that turned on.\n\nTo say a word aloud, the game passes that word to the text-to-speech engine on your device, which has its own settings and privacy policy.</string>
+    <string name="about_contact_heading">Contact</string>
+    <string name="about_contact">happypuppydev@gmail.com</string>
+    <string name="about_credits_heading">Credits</string>
+    <string name="about_credits">Pictures: Noto Emoji, &#169; Google, Apache License 2.0.\nCursive font: Gveret Levin, SIL Open Font License 1.1.\nPrint font: Varela Round, SIL Open Font License 1.1.\nGame library: libGDX, Apache License 2.0.\nPortions of this software are &#169; The FreeType Project (www.freetype.org). All rights reserved.</string>
+    <string name="about_licenses_heading">Licenses</string>
+</resources>

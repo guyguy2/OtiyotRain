@@ -1,0 +1,7 @@
+{
+  "app_type": "game",
+  "category": "Educational",
+  "iarc_category": "Game",
+  "target_ages": ["5 and under", "6-8"],
+  "default_language": "en-US"
+}

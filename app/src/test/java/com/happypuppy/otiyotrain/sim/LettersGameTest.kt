@@ -1,0 +1,206 @@
+package com.happypuppy.otiyotrain.sim
+
+import java.io.File
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LettersGameTest {
+    private fun newGame(seed: Int = 1) = LettersGame(Random(seed)).apply { start() }
+
+    /** Runs the game until a tappable bubble matching [wanted] exists, then returns it. */
+    private fun LettersGame.waitFor(wanted: (Char) -> Boolean): Bubble {
+        repeat(1200) {
+            bubbles.firstOrNull { it.shake == 0f && it.y in 0f..playHeight && wanted(it.letter) }
+                ?.let { return it }
+            update(1f / 60f)
+        }
+        error("no matching bubble within 20 seconds")
+    }
+
+    private fun LettersGame.tapCorrect() {
+        val bubble = waitFor { it == targetLetter }
+        assertTrue(tap(bubble.x, bubble.y))
+    }
+
+    private fun LettersGame.tapWrong() {
+        val bubble = waitFor { it != targetLetter }
+        assertTrue(tap(bubble.x, bubble.y))
+    }
+
+    private fun LettersGame.spellWord() {
+        while (phase == Phase.PLAYING) tapCorrect()
+    }
+
+    private fun LettersGame.finishCelebration() = update(LettersGame.CELEBRATION_SECONDS + 0.1f)
+
+    @Test
+    fun correctTapsFillTheWordInReadingOrder() {
+        val game = newGame()
+        val expected = game.word.hebrew
+        val filledLetters = StringBuilder()
+
+        while (game.phase == Phase.PLAYING) {
+            game.tapCorrect()
+            game.drainEvents().filterIsInstance<GameEvent.Correct>().forEach { filledLetters.append(it.letter) }
+        }
+
+        assertEquals(expected, filledLetters.toString())
+        assertEquals(Phase.WORD_COMPLETE, game.phase)
+        assertEquals(3, game.lastStars)
+    }
+
+    @Test
+    fun wrongTapKeepsProgressAndResetsCombo() {
+        val game = newGame()
+        game.tapCorrect()
+        assertEquals(1, game.combo)
+        val scoreBefore = game.score
+
+        game.tapWrong()
+
+        assertEquals(1, game.filled)
+        assertEquals(0, game.combo)
+        assertEquals(scoreBefore, game.score)
+        assertTrue(game.drainEvents().contains(GameEvent.Wrong))
+    }
+
+    @Test
+    fun shakingBubbleIgnoresRepeatedTaps() {
+        val game = newGame()
+        val wrong = game.waitFor { it != game.targetLetter }
+        assertTrue(game.tap(wrong.x, wrong.y))
+
+        assertFalse(game.tap(wrong.x, wrong.y))
+    }
+
+    @Test
+    fun twoWrongTapsTurnOnTheHint() {
+        val game = newGame()
+        game.tapWrong()
+        assertFalse(game.hintActive)
+
+        game.tapWrong()
+
+        assertTrue(game.hintActive)
+    }
+
+    @Test
+    fun starsDependOnMistakes() {
+        assertEquals(3, LettersGame.starsFor(0))
+        assertEquals(2, LettersGame.starsFor(1))
+        assertEquals(2, LettersGame.starsFor(2))
+        assertEquals(1, LettersGame.starsFor(3))
+    }
+
+    @Test
+    fun scoreAddsComboAndStarBonus() {
+        val game = newGame()
+
+        game.spellWord()
+
+        // Level 1 words have two letters: 10 + 12, then 3 stars * 20.
+        assertEquals(82, game.score)
+    }
+
+    @Test
+    fun fiveWordsFinishALevelAndWordsGetLonger() {
+        val game = newGame()
+        val seen = mutableSetOf<Word>()
+        repeat(Levels.WORDS_PER_LEVEL) {
+            seen += game.word
+            game.spellWord()
+            game.finishCelebration()
+        }
+
+        assertEquals(Levels.WORDS_PER_LEVEL, seen.size)
+        assertEquals(Phase.LEVEL_COMPLETE, game.phase)
+        assertEquals(15, game.levelStars)
+
+        game.nextLevel()
+
+        assertEquals(2, game.level)
+        assertEquals(3, game.word.hebrew.length)
+        assertEquals(Phase.PLAYING, game.phase)
+    }
+
+    @Test
+    fun targetLetterKeepsComingBackWhenMissed() {
+        val game = newGame()
+        repeat(60 * 90) {
+            game.update(1f / 60f)
+            if (it % 600 == 599) game.waitFor { letter -> letter == game.targetLetter }
+        }
+        assertEquals(0, game.filled)
+    }
+
+    @Test
+    fun bubblesNeverOverlap() {
+        val game = newGame(7)
+        repeat(60 * 120) {
+            game.update(1f / 60f)
+            val list = game.bubbles
+            for (i in list.indices) for (j in i + 1 until list.size) {
+                val dx = list[i].x - list[j].x
+                val dy = list[i].y - list[j].y
+                assertTrue(dx * dx + dy * dy >= 4f * LettersGame.RADIUS * LettersGame.RADIUS)
+            }
+        }
+    }
+
+    @Test
+    fun pauseFreezesBubblesAndResumeContinues() {
+        val game = newGame()
+        game.pause()
+        val before = game.bubbles.map { it.y }
+
+        game.update(1f)
+
+        assertEquals(before, game.bubbles.map { it.y })
+        game.resume()
+        assertEquals(Phase.PLAYING, game.phase)
+    }
+
+    @Test
+    fun earlyLevelsAvoidLookalikeLetters() {
+        repeat(30) { seed ->
+            val game = newGame(seed)
+            val inWord = game.word.hebrew.toSet()
+            val confusing = inWord.flatMap { Alefbet.lookalikes(it) + listOfNotNull(Alefbet.otherForm(it)) } - inWord
+            repeat(600) {
+                game.update(1f / 60f)
+                assertTrue(game.bubbles.none { it.letter in confusing })
+            }
+        }
+    }
+
+    @Test
+    fun everyWordIsHebrewLettersWithAPictureAndFitsALevel() {
+        val ids = WordCatalog.words.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        for (word in WordCatalog.words) {
+            assertTrue(word.id, word.hebrew.all { it in Alefbet.LETTERS })
+            assertTrue(word.id, word.hebrew.length in 2..5)
+            assertTrue(word.id, File("src/main/assets/pictures/${word.id}.png").isFile)
+        }
+        for (level in 1..8) {
+            val usable = WordCatalog.words.count { it.hebrew.length in Levels.config(level).wordLengths }
+            assertTrue("level $level", usable >= Levels.WORDS_PER_LEVEL)
+        }
+    }
+
+    @Test
+    fun finalFormsAppearOnlyAtTheEndOfWords() {
+        val finals = "ךםןףץ"
+        for (word in WordCatalog.words) {
+            assertTrue(word.id, word.hebrew.dropLast(1).none { it in finals })
+        }
+    }
+
+    @Test
+    fun visualOrderPutsTheFirstLetterOnTheRight() {
+        assertEquals("בלכ", Alefbet.visualOrder("כלב"))
+    }
+}

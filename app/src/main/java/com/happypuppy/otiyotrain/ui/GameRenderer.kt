@@ -1,0 +1,550 @@
+package com.happypuppy.otiyotrain.ui
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.BitmapFont
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.utils.Disposable
+import com.badlogic.gdx.utils.viewport.Viewport
+import com.happypuppy.otiyotrain.sim.Alefbet
+import com.happypuppy.otiyotrain.sim.Bubble
+import com.happypuppy.otiyotrain.sim.GameEvent
+import com.happypuppy.otiyotrain.sim.LettersGame
+import com.happypuppy.otiyotrain.sim.Levels
+import com.happypuppy.otiyotrain.sim.Phase
+import com.happypuppy.otiyotrain.sim.WordCatalog
+
+enum class Action { PLAY, PAUSE, RESUME, HOME, NEXT_LEVEL, SAY_WORD, TOGGLE_SOUND, ABOUT }
+
+private class Button(val action: Action, val bounds: Rectangle = Rectangle())
+
+private class Flight(val letter: Char, val slot: Int, val fromX: Float, val fromY: Float) {
+    var toX = Float.NaN
+    var t = 0f
+}
+
+private class Confetti {
+    var x = 0f
+    var y = 0f
+    var vx = 0f
+    var vy = 0f
+    var life = 0f
+    var color: Color = Color.WHITE
+}
+
+private class Fonts(scale: Float) : Disposable {
+    private val print = FreeTypeFontGenerator(Gdx.files.internal("fonts/print.ttf"))
+    private val cursive = FreeTypeFontGenerator(Gdx.files.internal("fonts/cursive.ttf"))
+
+    val small = make(print, 28, scale)
+    val medium = make(print, 40, scale)
+    val big = make(print, 62, scale)
+    val tile = make(print, 54, scale)
+    val bubble = make(cursive, 66, scale)
+    val slot = make(cursive, 74, scale)
+
+    private fun make(generator: FreeTypeFontGenerator, size: Int, scale: Float): BitmapFont {
+        val parameter = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+            this.size = (size * scale).toInt()
+            characters = FreeTypeFontGenerator.DEFAULT_CHARS + Alefbet.LETTERS
+            minFilter = Texture.TextureFilter.Linear
+            magFilter = Texture.TextureFilter.Linear
+        }
+        return generator.generateFont(parameter).apply {
+            data.setScale(1f / scale)
+            setUseIntegerPositions(false)
+        }
+    }
+
+    override fun dispose() {
+        listOf(small, medium, big, tile, bubble, slot).forEach { it.dispose() }
+        print.dispose()
+        cursive.dispose()
+    }
+}
+
+/** Draws every screen and knows where the buttons are. Holds only visual state. */
+class GameRenderer(private val reducedMotion: Boolean) : Disposable {
+    /** Left edge of the 540-wide column, for screens wider than the design width. */
+    var offsetX = 0f
+        private set
+    var playHeight = 600f
+        private set
+
+    private val batch = SpriteBatch()
+    private val shapes = ShapeRenderer()
+    private val layout = GlyphLayout()
+    private var fonts: Fonts? = null
+    private var fontScale = 0f
+    private val pictures: Map<String, Texture> =
+        (WordCatalog.words.map { it.id } + "puppy").associateWith { id ->
+            Texture(Gdx.files.internal("pictures/$id.png"), true).apply {
+                setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+            }
+        }
+
+    private var worldWidth = LettersGame.WIDTH
+    private var worldHeight = 960f
+    private var top = 960f
+    private var cardSize = 220f
+
+    private val buttons = mutableListOf<Button>()
+    private val flights = mutableListOf<Flight>()
+    private val confetti = Array(90) { Confetti() }
+    private var clock = 0f
+
+    fun resize(viewport: Viewport, safeInsetTopPx: Int, screenHeightPx: Int) {
+        worldWidth = viewport.worldWidth
+        worldHeight = viewport.worldHeight
+        offsetX = (worldWidth - LettersGame.WIDTH) / 2f
+        top = worldHeight - safeInsetTopPx * worldHeight / screenHeightPx.coerceAtLeast(1)
+        cardSize = minOf(240f, worldHeight * 0.2f)
+        playHeight = slotBottom() - 16f
+
+        val scale = viewport.screenWidth / worldWidth
+        if (scale > 0f && scale != fontScale) {
+            fonts?.dispose()
+            fonts = Fonts(scale)
+            fontScale = scale
+        }
+    }
+
+    private fun cardBottom() = top - HUD_HEIGHT - cardSize
+    private fun printBottom() = cardBottom() - 12f - TILE_HEIGHT
+    private fun slotBottom() = printBottom() - 8f - SLOT_HEIGHT
+
+    /** Centre x of letter [index], counting from the right as Hebrew is read. */
+    private fun letterX(index: Int, length: Int): Float {
+        val total = length * TILE_WIDTH + (length - 1) * TILE_GAP
+        val right = worldWidth / 2f + total / 2f
+        return right - TILE_WIDTH / 2f - index * (TILE_WIDTH + TILE_GAP)
+    }
+
+    fun actionAt(x: Float, y: Float): Action? = buttons.firstOrNull { it.bounds.contains(x, y) }?.action
+
+    fun reset() {
+        flights.clear()
+        confetti.forEach { it.life = 0f }
+    }
+
+    fun onEvent(event: GameEvent) {
+        when (event) {
+            is GameEvent.Correct -> flights += Flight(event.letter, event.slot, event.fromX + offsetX, event.fromY)
+            is GameEvent.WordComplete -> burst()
+            is GameEvent.LevelComplete -> burst()
+            GameEvent.Wrong -> Unit
+        }
+    }
+
+    private fun burst() {
+        if (reducedMotion) return
+        for (piece in confetti) {
+            piece.x = worldWidth / 2f
+            piece.y = slotBottom()
+            piece.vx = MathUtils.random(-260f, 260f)
+            piece.vy = MathUtils.random(-80f, 520f)
+            piece.life = MathUtils.random(1f, 2.2f)
+            piece.color = BUBBLE_COLORS[MathUtils.random(BUBBLE_COLORS.lastIndex)]
+        }
+    }
+
+    fun render(game: LettersGame, dt: Float, projection: Matrix4, soundOn: Boolean, bestScore: Int) {
+        val f = fonts ?: return
+        if (game.phase != Phase.PAUSED) {
+            clock += dt
+            animate(dt)
+        }
+        buttons.clear()
+        shapes.projectionMatrix = projection
+        batch.projectionMatrix = projection
+
+        Gdx.gl.glClearColor(SKY_TOP.r, SKY_TOP.g, SKY_TOP.b, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        drawBackground()
+
+        if (game.phase == Phase.TITLE) {
+            drawTitle(f, soundOn, bestScore)
+            return
+        }
+
+        flights.forEach { it.toX = letterX(it.slot, game.word.hebrew.length) }
+        drawBubbles(f, game)
+        drawWordPanel(f, game)
+        drawFlights(f)
+        drawConfetti()
+
+        when (game.phase) {
+            Phase.WORD_COMPLETE -> drawStarsBanner(f, game)
+            Phase.PAUSED -> drawPause(f, soundOn)
+            Phase.LEVEL_COMPLETE -> drawLevelComplete(f, game)
+            else -> Unit
+        }
+    }
+
+    private fun animate(dt: Float) {
+        flights.forEach { it.t += dt / FLIGHT_SECONDS }
+        flights.removeAll { it.t >= 1f }
+        for (piece in confetti) {
+            if (piece.life <= 0f) continue
+            piece.life -= dt
+            piece.vy -= 600f * dt
+            piece.x += piece.vx * dt
+            piece.y += piece.vy * dt
+        }
+    }
+
+    private fun drawBackground() {
+        beginShapes()
+        shapes.rect(0f, 0f, worldWidth, worldHeight, SKY_BOTTOM, SKY_BOTTOM, SKY_TOP, SKY_TOP)
+        shapes.color = Color.WHITE
+        cloud(worldWidth * 0.2f, worldHeight * 0.33f, 1f)
+        cloud(worldWidth * 0.8f, worldHeight * 0.18f, 0.8f)
+        shapes.color = GRASS
+        shapes.ellipse(-worldWidth * 0.25f, -90f, worldWidth, 170f)
+        shapes.ellipse(worldWidth * 0.35f, -100f, worldWidth, 170f)
+        shapes.end()
+    }
+
+    private fun cloud(x: Float, y: Float, size: Float) {
+        shapes.circle(x, y, 34f * size)
+        shapes.circle(x + 36f * size, y + 12f * size, 44f * size)
+        shapes.circle(x + 76f * size, y, 30f * size)
+    }
+
+    private fun bubbleX(bubble: Bubble): Float {
+        val shake = if (bubble.shake > 0f && !reducedMotion) MathUtils.sin(bubble.shake * 50f) * 10f else 0f
+        return offsetX + bubble.x + shake
+    }
+
+    private fun drawBubbles(f: Fonts, game: LettersGame) {
+        val pulse = if (reducedMotion) 1f else 0.5f + 0.5f * MathUtils.sin(clock * 6f)
+        beginShapes()
+        for (bubble in game.bubbles) {
+            val x = bubbleX(bubble)
+            if (game.hintActive && bubble.letter == game.targetLetter) {
+                shapes.color = HINT
+                shapes.circle(x, bubble.y, LettersGame.RADIUS + 6f + 8f * pulse)
+            }
+            shapes.color = if (bubble.shake > 0f) WRONG else BUBBLE_RIM
+            shapes.circle(x, bubble.y, LettersGame.RADIUS, 48)
+            shapes.color = BUBBLE_COLORS[bubble.colorIndex]
+            shapes.circle(x, bubble.y, LettersGame.RADIUS - 5f, 48)
+            shapes.color = SHINE
+            shapes.circle(x - 24f, bubble.y + 28f, 9f)
+        }
+        shapes.end()
+
+        batch.begin()
+        for (bubble in game.bubbles) {
+            letter(f.bubble, bubble.letter, bubbleX(bubble), bubble.y, INK)
+        }
+        batch.end()
+    }
+
+    private fun drawWordPanel(f: Fonts, game: LettersGame) {
+        val length = game.word.hebrew.length
+        val centre = worldWidth / 2f
+        val cardX = centre - cardSize / 2f - 20f
+        val pause = button(Action.PAUSE, offsetX + LettersGame.WIDTH - 84f, top - 74f, 68f, 68f)
+
+        beginShapes()
+        shapes.color = PANEL
+        shapes.rect(0f, playHeight, worldWidth, worldHeight - playHeight)
+        shapes.color = CARD
+        roundRect(cardX, cardBottom(), cardSize + 40f, cardSize, 28f)
+        for (i in 0 until length) {
+            val x = letterX(i, length) - TILE_WIDTH / 2f
+            val isTarget = i == game.filled && game.phase == Phase.PLAYING
+            // The target tile is raised and outlined so the cue does not rely on colour alone.
+            val lift = if (isTarget) 5f else 0f
+            if (isTarget) {
+                shapes.color = INK
+                roundRect(x - 4f, printBottom() - 4f + lift, TILE_WIDTH + 8f, TILE_HEIGHT + 8f, 18f)
+            }
+            shapes.color = if (isTarget) HINT else CARD
+            roundRect(x, printBottom() + lift, TILE_WIDTH, TILE_HEIGHT, 16f)
+            shapes.color = SLOT
+            roundRect(x, slotBottom(), TILE_WIDTH, SLOT_HEIGHT, 16f)
+            if (i >= game.filled) {
+                shapes.color = MUTED
+                shapes.rectLine(x + 16f, slotBottom() + 26f, x + TILE_WIDTH - 16f, slotBottom() + 26f, 4f)
+            }
+        }
+        shapes.color = CARD
+        roundRect(pause.x, pause.y, pause.width, pause.height, 18f)
+        shapes.color = INK
+        shapes.rect(pause.x + 22f, pause.y + 19f, 8f, 30f)
+        shapes.rect(pause.x + 38f, pause.y + 19f, 8f, 30f)
+        shapes.end()
+
+        // Tapping the picture says the word again.
+        button(Action.SAY_WORD, cardX, cardBottom(), cardSize + 40f, cardSize)
+
+        batch.begin()
+        val picture = cardSize - 24f
+        batch.draw(pictures.getValue(game.word.id), centre - picture / 2f, cardBottom() + 12f, picture, picture)
+        for (i in 0 until length) {
+            val x = letterX(i, length)
+            val lift = if (i == game.filled && game.phase == Phase.PLAYING) 5f else 0f
+            centred(f.tile, game.word.hebrew[i].toString(), x, printBottom() + TILE_HEIGHT / 2f + lift, INK)
+            val stillFlying = flights.any { it.slot == i }
+            if (i < game.filled && !stillFlying) {
+                letter(f.slot, game.word.hebrew[i], x, slotBottom() + SLOT_HEIGHT / 2f, FILLED)
+            }
+        }
+        left(f.small, "Level ${game.level}  -  ${game.wordNumber}/${Levels.WORDS_PER_LEVEL}", offsetX + 18f, top - 24f)
+        left(f.small, "Score ${game.score}", offsetX + 18f, top - 54f)
+        if (game.combo >= 3) centred(f.small, "x${game.combo} combo!", centre + 60f, top - 40f, FILLED)
+        batch.end()
+    }
+
+    private fun drawFlights(f: Fonts) {
+        if (flights.isEmpty()) return
+        batch.begin()
+        for (flight in flights) {
+            val t = if (reducedMotion) 1f else flight.t
+            val ease = 1f - (1f - t) * (1f - t)
+            val toY = slotBottom() + SLOT_HEIGHT / 2f
+            letter(
+                f.slot,
+                flight.letter,
+                MathUtils.lerp(flight.fromX, flight.toX, ease),
+                MathUtils.lerp(flight.fromY, toY, ease),
+                FILLED,
+            )
+        }
+        batch.end()
+    }
+
+    private fun drawConfetti() {
+        beginShapes()
+        for (piece in confetti) {
+            if (piece.life <= 0f) continue
+            shapes.color = piece.color
+            shapes.rect(piece.x, piece.y, 6f, 6f, 12f, 12f, 1f, 1f, piece.life * 300f)
+        }
+        shapes.end()
+    }
+
+    private fun drawStarsBanner(f: Fonts, game: LettersGame) {
+        val centre = worldWidth / 2f
+        val y = playHeight * 0.62f
+        beginShapes()
+        shapes.color = CARD
+        roundRect(centre - 200f, y - 110f, 400f, 220f, 32f)
+        stars(centre, y + 30f, game.lastStars)
+        shapes.end()
+        batch.begin()
+        val praise = when (game.lastStars) {
+            3 -> "Perfect!"
+            2 -> "Great job!"
+            else -> "You did it!"
+        }
+        centred(f.medium, praise, centre, y - 60f, INK)
+        batch.end()
+    }
+
+    private fun drawTitle(f: Fonts, soundOn: Boolean, bestScore: Int) {
+        val centre = worldWidth / 2f
+        val play = button(Action.PLAY, centre - 150f, worldHeight * 0.24f, 300f, 110f)
+        val sound = button(Action.TOGGLE_SOUND, centre - 190f, play.y - 100f, 220f, 72f)
+        val about = button(Action.ABOUT, centre + 50f, sound.y, 140f, 72f)
+        beginShapes()
+        shapes.color = CARD
+        roundRect(centre - 230f, worldHeight * 0.68f, 460f, 190f, 36f)
+        shapes.color = PRIMARY
+        roundRect(play.x, play.y, play.width, play.height, 55f)
+        shapes.color = CARD
+        roundRect(sound.x, sound.y, sound.width, sound.height, 36f)
+        roundRect(about.x, about.y, about.width, about.height, 36f)
+        shapes.end()
+
+        batch.begin()
+        centred(f.big, Alefbet.visualOrder("גשם אותיות"), centre, worldHeight * 0.68f + 130f, FILLED)
+        centred(f.medium, "Otiyot Rain", centre, worldHeight * 0.68f + 52f, INK)
+        val puppy = pictures.getValue("puppy")
+        val width = 320f
+        val height = width * puppy.height / puppy.width
+        val bob = if (reducedMotion) 0f else MathUtils.sin(clock * 2.5f) * 8f
+        batch.draw(puppy, centre - width / 2f, play.y + play.height + 40f + bob, width, height)
+        centred(f.big, "PLAY", centre, play.y + play.height / 2f, Color.WHITE)
+        centred(f.small, if (soundOn) "Sound: ON" else "Sound: OFF", sound.x + sound.width / 2f, sound.y + sound.height / 2f, INK)
+        centred(f.small, "About", about.x + about.width / 2f, about.y + about.height / 2f, INK)
+        if (bestScore > 0) centred(f.small, "Best score: $bestScore", centre, sound.y - 36f, INK)
+        batch.end()
+    }
+
+    private fun drawPause(f: Fonts, soundOn: Boolean) {
+        val centre = worldWidth / 2f
+        val middle = worldHeight / 2f
+        buttons.clear()
+        val resume = button(Action.RESUME, centre - 150f, middle + 10f, 300f, 90f)
+        val sound = button(Action.TOGGLE_SOUND, centre - 150f, middle - 95f, 300f, 80f)
+        val home = button(Action.HOME, centre - 150f, middle - 190f, 300f, 80f)
+        modal(middle - 220f, 440f)
+        beginShapes()
+        shapes.color = PRIMARY
+        roundRect(resume.x, resume.y, resume.width, resume.height, 45f)
+        shapes.color = SLOT
+        roundRect(sound.x, sound.y, sound.width, sound.height, 40f)
+        roundRect(home.x, home.y, home.width, home.height, 40f)
+        shapes.end()
+        batch.begin()
+        centred(f.big, "Paused", centre, middle + 165f, INK)
+        centred(f.medium, "Keep playing", centre, resume.y + resume.height / 2f, Color.WHITE)
+        centred(f.medium, if (soundOn) "Sound: ON" else "Sound: OFF", centre, sound.y + sound.height / 2f, INK)
+        centred(f.medium, "Home", centre, home.y + home.height / 2f, INK)
+        batch.end()
+    }
+
+    private fun drawLevelComplete(f: Fonts, game: LettersGame) {
+        val centre = worldWidth / 2f
+        val middle = worldHeight / 2f
+        buttons.clear()
+        val next = button(Action.NEXT_LEVEL, centre - 150f, middle - 190f, 300f, 90f)
+        val home = button(Action.HOME, centre - 150f, middle - 290f, 300f, 80f)
+        modal(middle - 320f, 660f)
+        beginShapes()
+        val earned = Math.round(game.levelStars / Levels.WORDS_PER_LEVEL.toFloat())
+        stars(centre, middle + 20f, earned)
+        shapes.color = PRIMARY
+        roundRect(next.x, next.y, next.width, next.height, 45f)
+        shapes.color = SLOT
+        roundRect(home.x, home.y, home.width, home.height, 40f)
+        shapes.end()
+        batch.begin()
+        val puppy = pictures.getValue("puppy")
+        val height = 180f
+        val width = height * puppy.width / puppy.height
+        batch.draw(puppy, centre - width / 2f, middle + 140f, width, height)
+        centred(f.medium, "Level ${game.level} complete!", centre, middle + 100f, INK)
+        centred(f.small, "${game.levelStars} stars  -  Score ${game.score}", centre, middle - 55f, INK)
+        centred(f.medium, "Next level", centre, next.y + next.height / 2f, Color.WHITE)
+        centred(f.medium, "Home", centre, home.y + home.height / 2f, INK)
+        batch.end()
+    }
+
+    private fun modal(bottom: Float, height: Float) {
+        beginShapes()
+        shapes.color = SCRIM
+        shapes.rect(0f, 0f, worldWidth, worldHeight)
+        shapes.color = CARD
+        roundRect(worldWidth / 2f - 200f, bottom, 400f, height, 36f)
+        shapes.end()
+    }
+
+    /** Three stars; earned ones are bigger and filled, the rest small and grey. */
+    private fun stars(centre: Float, y: Float, earned: Int) {
+        for (i in 0 until 3) {
+            val won = i < earned
+            shapes.color = if (won) STAR else SLOT
+            star(centre + (i - 1) * 105f, y, if (won) 50f else 32f)
+        }
+    }
+
+    private fun star(x: Float, y: Float, radius: Float) {
+        val inner = radius * 0.48f
+        for (i in 0 until 10) {
+            val a = 90f + i * 36f
+            val b = a + 36f
+            val ra = if (i % 2 == 0) radius else inner
+            val rb = if (i % 2 == 0) inner else radius
+            shapes.triangle(
+                x, y,
+                x + ra * MathUtils.cosDeg(a), y + ra * MathUtils.sinDeg(a),
+                x + rb * MathUtils.cosDeg(b), y + rb * MathUtils.sinDeg(b),
+            )
+        }
+    }
+
+    private fun button(action: Action, x: Float, y: Float, width: Float, height: Float): Rectangle {
+        val button = Button(action, Rectangle(x, y, width, height))
+        buttons += button
+        return button.bounds
+    }
+
+    private fun beginShapes() {
+        // SpriteBatch.end() disables blending, so turn it back on for translucent shapes.
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+    }
+
+    private fun roundRect(x: Float, y: Float, width: Float, height: Float, radius: Float) {
+        val r = minOf(radius, width / 2f, height / 2f)
+        shapes.rect(x + r, y, width - 2f * r, height)
+        shapes.rect(x, y + r, r, height - 2f * r)
+        shapes.rect(x + width - r, y + r, r, height - 2f * r)
+        shapes.arc(x + r, y + r, r, 180f, 90f, 12)
+        shapes.arc(x + width - r, y + r, r, 270f, 90f, 12)
+        shapes.arc(x + width - r, y + height - r, r, 0f, 90f, 12)
+        shapes.arc(x + r, y + height - r, r, 90f, 90f, 12)
+    }
+
+    /**
+     * Draws a letter on a shared baseline so that descenders and ascenders stay visible. That is
+     * what tells apart pairs such as vav and final nun.
+     */
+    private fun letter(font: BitmapFont, letter: Char, x: Float, centreY: Float, color: Color) {
+        val body = font.data.getGlyph('ב').height * font.data.scaleY
+        val baseline = centreY - body / 2f
+        font.color = color
+        layout.setText(font, letter.toString())
+        font.draw(batch, layout, x - layout.width / 2f, baseline + font.capHeight)
+    }
+
+    private fun centred(font: BitmapFont, text: String, x: Float, y: Float, color: Color) {
+        font.color = color
+        layout.setText(font, text)
+        font.draw(batch, layout, x - layout.width / 2f, y + layout.height / 2f)
+    }
+
+    private fun left(font: BitmapFont, text: String, x: Float, y: Float) {
+        font.color = INK
+        layout.setText(font, text)
+        font.draw(batch, layout, x, y + layout.height / 2f)
+    }
+
+    override fun dispose() {
+        fonts?.dispose()
+        pictures.values.forEach { it.dispose() }
+        batch.dispose()
+        shapes.dispose()
+    }
+
+    private companion object {
+        const val HUD_HEIGHT = 82f
+        const val TILE_WIDTH = 86f
+        const val TILE_HEIGHT = 74f
+        const val TILE_GAP = 10f
+        const val SLOT_HEIGHT = 116f
+        const val FLIGHT_SECONDS = 0.35f
+
+        val SKY_TOP: Color = Color.valueOf("9ED8FF")
+        val SKY_BOTTOM: Color = Color.valueOf("E8F7FF")
+        val GRASS: Color = Color.valueOf("A8E08A")
+        val PANEL: Color = Color.valueOf("FFF4E0")
+        val CARD: Color = Color.valueOf("FFFFFF")
+        val SLOT: Color = Color.valueOf("F1E4FF")
+        val INK: Color = Color.valueOf("2B2250")
+        val MUTED: Color = Color.valueOf("8A7FB0")
+        val FILLED: Color = Color.valueOf("6A2FB8")
+        val PRIMARY: Color = Color.valueOf("C2306E")
+        val HINT: Color = Color.valueOf("FFE066")
+        val STAR: Color = Color.valueOf("FFC31F")
+        val WRONG: Color = Color.valueOf("D9364C")
+        val BUBBLE_RIM: Color = Color.valueOf("FFFFFF")
+        val SHINE: Color = Color(1f, 1f, 1f, 0.75f)
+        val SCRIM: Color = Color(0.1f, 0.08f, 0.25f, 0.6f)
+        val BUBBLE_COLORS: List<Color> =
+            listOf("FFC2D4", "FFD9A8", "FFF1A6", "C9F2B4", "B8E4FF", "DCC8FF").map { Color.valueOf(it) }
+    }
+}

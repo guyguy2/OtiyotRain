@@ -1,0 +1,1 @@
+First release: catch falling cursive letters and spell 35 Hebrew words.
