@@ -37,7 +37,10 @@ class AndroidLauncher : AndroidApplication() {
             numSamples = 4
         }
         val openAbout = { runOnUiThread { startActivity(Intent(this, AboutActivity::class.java)) } }
-        initialize(OtiyotRainGame(speaker, animationsOff, openAbout), config)
+        val openLearn: (Boolean) -> Unit = { soundOn ->
+            runOnUiThread { startActivity(LearnActivity.intent(this, soundOn)) }
+        }
+        initialize(OtiyotRainGame(speaker, animationsOff, openAbout, openLearn), config)
     }
 
     override fun onDestroy() {

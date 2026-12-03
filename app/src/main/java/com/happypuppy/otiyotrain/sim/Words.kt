@@ -18,8 +18,47 @@ object WordCatalog {
     )
 }
 
+/** Metadata for one Hebrew letter shown on the learning screen. */
+data class LetterInfo(
+    val char: Char,
+    val name: String,
+    val sound: String,
+    val hebrewName: String,
+    val isFinal: Boolean = false,
+)
+
 object Alefbet {
     const val LETTERS = "אבגדהוזחטיכךלמםנןסעפףצץקרשת"
+
+    val info: List<LetterInfo> = listOf(
+        LetterInfo('א', "Alef", "silent (ah)", "אלף"),
+        LetterInfo('ב', "Bet / Vet", "b / v", "בית"),
+        LetterInfo('ג', "Gimel", "g (as in go)", "גימל"),
+        LetterInfo('ד', "Dalet", "d", "דלת"),
+        LetterInfo('ה', "He", "h", "הא"),
+        LetterInfo('ו', "Vav", "v / o / oo", "וו"),
+        LetterInfo('ז', "Zayin", "z", "זין"),
+        LetterInfo('ח', "Chet", "ch (as in Bach)", "חית"),
+        LetterInfo('ט', "Tet", "t", "טית"),
+        LetterInfo('י', "Yod", "y / ee", "יוד"),
+        LetterInfo('כ', "Kaf / Khaf", "k / kh", "כף"),
+        LetterInfo('ך', "Final Khaf", "kh (end of word)", "כף סופית", isFinal = true),
+        LetterInfo('ל', "Lamed", "l", "למד"),
+        LetterInfo('מ', "Mem", "m", "מם"),
+        LetterInfo('ם', "Final Mem", "m (end of word)", "מם סופית", isFinal = true),
+        LetterInfo('נ', "Nun", "n", "נון"),
+        LetterInfo('ן', "Final Nun", "n (end of word)", "נון סופית", isFinal = true),
+        LetterInfo('ס', "Samekh", "s", "סמך"),
+        LetterInfo('ע', "Ayin", "silent (ah)", "עין"),
+        LetterInfo('פ', "Pe / Fe", "p / f", "פא"),
+        LetterInfo('ף', "Final Fe", "f (end of word)", "פא סופית", isFinal = true),
+        LetterInfo('צ', "Tsadi", "ts (as in cats)", "צדי"),
+        LetterInfo('ץ', "Final Tsadi", "ts (end of word)", "צדי סופית", isFinal = true),
+        LetterInfo('ק', "Kof", "k", "קוף"),
+        LetterInfo('ר', "Resh", "r", "ריש"),
+        LetterInfo('ש', "Shin / Sin", "sh / s", "שין"),
+        LetterInfo('ת', "Tav", "t", "תו"),
+    )
 
     private val finalPairs = listOf('כ' to 'ך', 'מ' to 'ם', 'נ' to 'ן', 'פ' to 'ף', 'צ' to 'ץ')
 

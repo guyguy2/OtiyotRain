@@ -25,6 +25,7 @@ import com.happypuppy.otiyotrain.sim.WordCatalog
 
 enum class Action {
     PLAY,
+    LEARN,
     OPEN_SETTINGS,
     CLOSE_SETTINGS,
     LEVEL_1,
@@ -375,32 +376,37 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
 
     private fun drawTitle(f: Fonts, startLevel: Int, bestScore: Int) {
         val centre = worldWidth / 2f
-        val play = button(Action.PLAY, centre - 150f, worldHeight * 0.24f, 300f, 110f)
-        val settings = button(Action.OPEN_SETTINGS, centre - 190f, play.y - 100f, 220f, 72f)
-        val about = button(Action.ABOUT, centre + 50f, settings.y, 140f, 72f)
+        val play = button(Action.PLAY, centre - 160f, worldHeight * 0.27f, 320f, 104f)
+        val learn = button(Action.LEARN, centre - 160f, play.y - 92f, 320f, 76f)
+        val settings = button(Action.OPEN_SETTINGS, centre - 170f, learn.y - 82f, 180f, 66f)
+        val about = button(Action.ABOUT, centre + 30f, settings.y, 140f, 66f)
         beginShapes()
         shapes.color = CARD
         roundRect(centre - 230f, worldHeight * 0.68f, 460f, 190f, 36f)
         shapes.color = PRIMARY
-        roundRect(play.x, play.y, play.width, play.height, 55f)
+        roundRect(play.x, play.y, play.width, play.height, 52f)
+        shapes.color = FILLED
+        roundRect(learn.x, learn.y, learn.width, learn.height, 38f)
         shapes.color = CARD
-        roundRect(settings.x, settings.y, settings.width, settings.height, 36f)
-        roundRect(about.x, about.y, about.width, about.height, 36f)
+        roundRect(settings.x, settings.y, settings.width, settings.height, 33f)
+        roundRect(about.x, about.y, about.width, about.height, 33f)
         shapes.end()
 
         batch.begin()
         centred(f.big, Alefbet.visualOrder("גשם אותיות"), centre, worldHeight * 0.68f + 130f, FILLED)
         centred(f.medium, "Otiyot Rain", centre, worldHeight * 0.68f + 52f, INK)
         val puppy = pictures.getValue("puppy")
-        val width = 320f
+        val width = 280f
         val height = width * puppy.height / puppy.width
         val bob = if (reducedMotion) 0f else MathUtils.sin(clock * 2.5f) * 8f
-        batch.draw(puppy, centre - width / 2f, play.y + play.height + 40f + bob, width, height)
+        val puppyY = (play.y + play.height + worldHeight * 0.68f - height) / 2f + bob
+        batch.draw(puppy, centre - width / 2f, puppyY, width, height)
         centred(f.big, "PLAY", centre, play.y + play.height / 2f, Color.WHITE)
+        centred(f.medium, "Learn Letters", centre, learn.y + learn.height / 2f, Color.WHITE)
         centred(f.small, "Settings", settings.x + settings.width / 2f, settings.y + settings.height / 2f, INK)
         centred(f.small, "About", about.x + about.width / 2f, about.y + about.height / 2f, INK)
         val status = if (bestScore > 0) "Level $startLevel  -  Best score: $bestScore" else "Starting level: $startLevel"
-        centred(f.small, status, centre, settings.y - 36f, INK)
+        centred(f.small, status, centre, settings.y - 34f, INK)
         batch.end()
     }
 

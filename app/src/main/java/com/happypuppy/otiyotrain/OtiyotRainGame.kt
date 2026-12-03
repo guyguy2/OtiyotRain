@@ -24,6 +24,7 @@ class OtiyotRainGame(
     private val speaker: WordSpeaker,
     private val reducedMotion: Boolean,
     private val openAbout: () -> Unit,
+    private val openLearn: (Boolean) -> Unit,
 ) : ApplicationAdapter() {
     private val game = LettersGame()
     private val viewport = ExtendViewport(LettersGame.WIDTH, MIN_HEIGHT)
@@ -91,6 +92,7 @@ class OtiyotRainGame(
             }
             Action.NEXT_LEVEL -> game.nextLevel()
             Action.ABOUT -> openAbout()
+            Action.LEARN -> openLearn(soundOn)
             Action.SAY_WORD -> if (soundOn) speaker.speak(game.word.hebrew)
             Action.TOGGLE_SOUND -> {
                 soundOn = !soundOn

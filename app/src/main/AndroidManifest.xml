@@ -34,5 +34,9 @@
             android:name=".AboutActivity"
             android:exported="false"
             android:theme="@style/AboutTheme" />
+        <activity
+            android:name=".LearnActivity"
+            android:exported="false"
+            android:theme="@style/AboutTheme" />
     </application>
 </manifest>

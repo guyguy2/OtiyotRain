@@ -257,4 +257,16 @@ class LettersGameTest {
             prev = cfg
         }
     }
+
+    @Test
+    fun alefbetInfoCoversEveryLetterInOrder() {
+        assertEquals(Alefbet.LETTERS, Alefbet.info.map { it.char }.joinToString(""))
+        for (item in Alefbet.info) {
+            assertTrue(item.char.toString(), item.name.isNotBlank())
+            assertTrue(item.char.toString(), item.sound.isNotBlank())
+            assertTrue(item.char.toString(), item.hebrewName.isNotBlank())
+            assertTrue(item.hebrewName, item.hebrewName.all { it in Alefbet.LETTERS || it == ' ' })
+        }
+        assertEquals(setOf('ך', 'ם', 'ן', 'ף', 'ץ'), Alefbet.info.filter { it.isFinal }.map { it.char }.toSet())
+    }
 }
