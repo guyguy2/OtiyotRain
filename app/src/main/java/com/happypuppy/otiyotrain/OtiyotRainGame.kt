@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.happypuppy.otiyotrain.sim.GameEvent
 import com.happypuppy.otiyotrain.sim.LettersGame
+import com.happypuppy.otiyotrain.sim.Levels
 import com.happypuppy.otiyotrain.sim.Phase
 import com.happypuppy.otiyotrain.ui.Action
 import com.happypuppy.otiyotrain.ui.GameRenderer
@@ -32,11 +33,13 @@ class OtiyotRainGame(
     private lateinit var prefs: Preferences
     private var soundOn = true
     private var bestScore = 0
+    private var startLevel = 1
 
     override fun create() {
         prefs = Gdx.app.getPreferences("otiyot_rain")
         soundOn = prefs.getBoolean("sound_on", true)
         bestScore = prefs.getInteger("best_score", 0)
+        startLevel = prefs.getInteger("start_level", 1).coerceIn(1, Levels.SELECTABLE_COUNT)
         renderer = GameRenderer(reducedMotion)
         for (name in listOf("pop", "boing", "word", "level", "click")) {
             sounds[name] = Gdx.audio.newSound(Gdx.files.internal("sfx/$name.wav"))
@@ -55,6 +58,7 @@ class OtiyotRainGame(
                     Phase.PLAYING, Phase.WORD_COMPLETE -> game.pause()
                     Phase.PAUSED -> game.resume()
                     Phase.LEVEL_COMPLETE -> game.goHome()
+                    Phase.SETTINGS -> game.closeSettings()
                     Phase.TITLE -> Gdx.app.exit()
                 }
                 return true
@@ -71,7 +75,13 @@ class OtiyotRainGame(
         when (action) {
             Action.PLAY -> {
                 renderer.reset()
-                game.start()
+                game.start(startLevel)
+            }
+            Action.OPEN_SETTINGS -> game.openSettings()
+            Action.CLOSE_SETTINGS -> game.closeSettings()
+            Action.LEVEL_1, Action.LEVEL_2, Action.LEVEL_3, Action.LEVEL_4, Action.LEVEL_5 -> {
+                startLevel = action.ordinal - Action.LEVEL_1.ordinal + 1
+                prefs.putInteger("start_level", startLevel).flush()
             }
             Action.PAUSE -> game.pause()
             Action.RESUME -> game.resume()
@@ -113,7 +123,7 @@ class OtiyotRainGame(
             }
         }
         viewport.apply()
-        renderer.render(game, dt, viewport.camera.combined, soundOn, bestScore)
+        renderer.render(game, dt, viewport.camera.combined, soundOn, bestScore, startLevel)
     }
 
     override fun pause() {

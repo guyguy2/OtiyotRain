@@ -3,7 +3,7 @@ package com.happypuppy.otiyotrain.sim
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class Phase { TITLE, PLAYING, WORD_COMPLETE, LEVEL_COMPLETE, PAUSED }
+enum class Phase { TITLE, SETTINGS, PLAYING, WORD_COMPLETE, LEVEL_COMPLETE, PAUSED }
 
 class Bubble(val id: Int, val letter: Char, val lane: Int, var y: Float, val colorIndex: Int) {
     var x: Float = LettersGame.laneX(lane)
@@ -69,9 +69,17 @@ class LettersGame(
     private var nextBubbleId = 0
     private var pausedFrom = Phase.PLAYING
 
-    fun start() {
+    fun start(startLevel: Int = 1) {
         score = 0
-        startLevel(1)
+        startLevel(startLevel.coerceAtLeast(1))
+    }
+
+    fun openSettings() {
+        if (phase == Phase.TITLE) phase = Phase.SETTINGS
+    }
+
+    fun closeSettings() {
+        if (phase == Phase.SETTINGS) phase = Phase.TITLE
     }
 
     fun pause() {

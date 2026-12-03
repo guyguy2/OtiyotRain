@@ -23,7 +23,23 @@ import com.happypuppy.otiyotrain.sim.Phase
 import com.happypuppy.otiyotrain.sim.Praise
 import com.happypuppy.otiyotrain.sim.WordCatalog
 
-enum class Action { PLAY, PAUSE, RESUME, HOME, NEXT_LEVEL, SAY_WORD, TOGGLE_SOUND, ABOUT }
+enum class Action {
+    PLAY,
+    OPEN_SETTINGS,
+    CLOSE_SETTINGS,
+    LEVEL_1,
+    LEVEL_2,
+    LEVEL_3,
+    LEVEL_4,
+    LEVEL_5,
+    PAUSE,
+    RESUME,
+    HOME,
+    NEXT_LEVEL,
+    SAY_WORD,
+    TOGGLE_SOUND,
+    ABOUT,
+}
 
 private class Button(val action: Action, val bounds: Rectangle = Rectangle())
 
@@ -157,7 +173,7 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         }
     }
 
-    fun render(game: LettersGame, dt: Float, projection: Matrix4, soundOn: Boolean, bestScore: Int) {
+    fun render(game: LettersGame, dt: Float, projection: Matrix4, soundOn: Boolean, bestScore: Int, startLevel: Int) {
         val f = fonts ?: return
         if (game.phase != Phase.PAUSED) {
             clock += dt
@@ -171,9 +187,16 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
         drawBackground()
 
-        if (game.phase == Phase.TITLE) {
-            drawTitle(f, soundOn, bestScore)
-            return
+        when (game.phase) {
+            Phase.TITLE -> {
+                drawTitle(f, startLevel, bestScore)
+                return
+            }
+            Phase.SETTINGS -> {
+                drawSettings(f, soundOn, startLevel)
+                return
+            }
+            else -> Unit
         }
 
         flights.forEach { it.toX = letterX(it.slot, game.word.hebrew.length) }
@@ -350,18 +373,18 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         batch.end()
     }
 
-    private fun drawTitle(f: Fonts, soundOn: Boolean, bestScore: Int) {
+    private fun drawTitle(f: Fonts, startLevel: Int, bestScore: Int) {
         val centre = worldWidth / 2f
         val play = button(Action.PLAY, centre - 150f, worldHeight * 0.24f, 300f, 110f)
-        val sound = button(Action.TOGGLE_SOUND, centre - 190f, play.y - 100f, 220f, 72f)
-        val about = button(Action.ABOUT, centre + 50f, sound.y, 140f, 72f)
+        val settings = button(Action.OPEN_SETTINGS, centre - 190f, play.y - 100f, 220f, 72f)
+        val about = button(Action.ABOUT, centre + 50f, settings.y, 140f, 72f)
         beginShapes()
         shapes.color = CARD
         roundRect(centre - 230f, worldHeight * 0.68f, 460f, 190f, 36f)
         shapes.color = PRIMARY
         roundRect(play.x, play.y, play.width, play.height, 55f)
         shapes.color = CARD
-        roundRect(sound.x, sound.y, sound.width, sound.height, 36f)
+        roundRect(settings.x, settings.y, settings.width, settings.height, 36f)
         roundRect(about.x, about.y, about.width, about.height, 36f)
         shapes.end()
 
@@ -374,9 +397,55 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         val bob = if (reducedMotion) 0f else MathUtils.sin(clock * 2.5f) * 8f
         batch.draw(puppy, centre - width / 2f, play.y + play.height + 40f + bob, width, height)
         centred(f.big, "PLAY", centre, play.y + play.height / 2f, Color.WHITE)
-        centred(f.small, if (soundOn) "Sound: ON" else "Sound: OFF", sound.x + sound.width / 2f, sound.y + sound.height / 2f, INK)
+        centred(f.small, "Settings", settings.x + settings.width / 2f, settings.y + settings.height / 2f, INK)
         centred(f.small, "About", about.x + about.width / 2f, about.y + about.height / 2f, INK)
-        if (bestScore > 0) centred(f.small, "Best score: $bestScore", centre, sound.y - 36f, INK)
+        val status = if (bestScore > 0) "Level $startLevel  -  Best score: $bestScore" else "Starting level: $startLevel"
+        centred(f.small, status, centre, settings.y - 36f, INK)
+        batch.end()
+    }
+
+    private fun drawSettings(f: Fonts, soundOn: Boolean, startLevel: Int) {
+        val centre = worldWidth / 2f
+        val middle = worldHeight / 2f
+        val cardBottom = (middle - 390f).coerceAtMost(top - 804f).coerceAtLeast(24f)
+        val cardTop = cardBottom + 780f
+        val sound = button(Action.TOGGLE_SOUND, centre - 214f, cardTop - 156f, 428f, 68f)
+        val levelActions = listOf(
+            Action.LEVEL_1, Action.LEVEL_2, Action.LEVEL_3, Action.LEVEL_4, Action.LEVEL_5,
+        )
+        val levelButtons = levelActions.mapIndexed { index, action ->
+            val lvl = index + 1
+            lvl to button(action, centre - 214f, cardTop - 294f - index * 86f, 428f, 72f)
+        }
+        val done = button(Action.CLOSE_SETTINGS, centre - 140f, cardBottom + 32f, 280f, 78f)
+
+        beginShapes()
+        shapes.color = CARD
+        roundRect(centre - 240f, cardBottom, 480f, 780f, 36f)
+        shapes.color = SLOT
+        roundRect(sound.x, sound.y, sound.width, sound.height, 34f)
+        for ((lvl, rect) in levelButtons) {
+            val selected = lvl == startLevel
+            if (selected) {
+                shapes.color = INK
+                roundRect(rect.x - 4f, rect.y - 4f, rect.width + 8f, rect.height + 8f, 22f)
+            }
+            shapes.color = if (selected) FILLED else SLOT
+            roundRect(rect.x, rect.y, rect.width, rect.height, 20f)
+        }
+        shapes.color = PRIMARY
+        roundRect(done.x, done.y, done.width, done.height, 39f)
+        shapes.end()
+
+        batch.begin()
+        centred(f.big, "Settings", centre, cardTop - 52f, INK)
+        centred(f.medium, if (soundOn) "Sound: ON" else "Sound: OFF", centre, sound.y + sound.height / 2f, INK)
+        centred(f.small, "Starting level", centre, cardTop - 196f, INK)
+        for ((lvl, rect) in levelButtons) {
+            val textColor = if (lvl == startLevel) Color.WHITE else INK
+            centred(f.small, "Level $lvl - ${Levels.description(lvl)}", centre, rect.y + rect.height / 2f, textColor)
+        }
+        centred(f.medium, "Done", centre, done.y + done.height / 2f, Color.WHITE)
         batch.end()
     }
 

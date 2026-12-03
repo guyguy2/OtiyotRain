@@ -217,4 +217,44 @@ class LettersGameTest {
             assertEquals('!', Alefbet.visualOrder(line).first())
         }
     }
+
+    @Test
+    fun startAtSelectedLevelUsesThatLevelsWordLengthsAndSpeed() {
+        val game = LettersGame(Random(1)).apply { start(4) }
+
+        assertEquals(4, game.level)
+        assertEquals(Phase.PLAYING, game.phase)
+        assertTrue(game.word.hebrew.length in Levels.config(4).wordLengths)
+
+        val clamped = LettersGame(Random(1)).apply { start(0) }
+        assertEquals(1, clamped.level)
+    }
+
+    @Test
+    fun settingsOpensFromTitleAndClosesBackToTitle() {
+        val game = LettersGame(Random(1))
+        assertEquals(Phase.TITLE, game.phase)
+
+        game.openSettings()
+        assertEquals(Phase.SETTINGS, game.phase)
+
+        game.closeSettings()
+        assertEquals(Phase.TITLE, game.phase)
+    }
+
+    @Test
+    fun higherLevelsUseLongerWordsAndFasterBalloons() {
+        var prev = Levels.config(1)
+        for (level in 1..Levels.SELECTABLE_COUNT) {
+            val cfg = Levels.config(level)
+            if (level > 1) {
+                assertTrue("min len level $level", cfg.wordLengths.first >= prev.wordLengths.first)
+                assertTrue("max len level $level", cfg.wordLengths.last >= prev.wordLengths.last)
+                assertTrue("speed level $level", cfg.fallSpeed > prev.fallSpeed)
+            }
+            val desc = Levels.description(level)
+            assertTrue(desc, desc.isNotBlank() && desc.all { it in ' '..'~' })
+            prev = cfg
+        }
+    }
 }
