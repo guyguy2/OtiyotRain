@@ -32,7 +32,12 @@ object WordCatalog {
     )
 }
 
-/** Metadata for one Hebrew letter shown on the learning screen. */
+/**
+ * Metadata for one Hebrew letter shown on the learning screen.
+ * [hebrewName] is passed to `he-IL` TTS and uses nikkud plus phonetic Hebrew spellings
+ * to avoid homograph mispronunciations (for example, `אלף` -> elef, `בית` -> bayit,
+ * `דלת` -> delet, `למד` -> lamad, `סמך` -> samakh).
+ */
 data class LetterInfo(
     val char: Char,
     val name: String,
@@ -45,33 +50,33 @@ object Alefbet {
     const val LETTERS = "אבגדהוזחטיכךלמםנןסעפףצץקרשת"
 
     val info: List<LetterInfo> = listOf(
-        LetterInfo('א', "Alef", "silent (ah)", "אלף"),
-        LetterInfo('ב', "Bet / Vet", "b / v", "בית"),
-        LetterInfo('ג', "Gimel", "g (as in go)", "גימל"),
-        LetterInfo('ד', "Dalet", "d", "דלת"),
-        LetterInfo('ה', "He", "h", "הא"),
-        LetterInfo('ו', "Vav", "v / o / oo", "וו"),
-        LetterInfo('ז', "Zayin", "z", "זין"),
-        LetterInfo('ח', "Chet", "ch (as in Bach)", "חית"),
-        LetterInfo('ט', "Tet", "t", "טית"),
-        LetterInfo('י', "Yod", "y / ee", "יוד"),
-        LetterInfo('כ', "Kaf / Khaf", "k / kh", "כף"),
-        LetterInfo('ך', "Final Khaf", "kh (end of word)", "כף סופית", isFinal = true),
-        LetterInfo('ל', "Lamed", "l", "למד"),
-        LetterInfo('מ', "Mem", "m", "מם"),
-        LetterInfo('ם', "Final Mem", "m (end of word)", "מם סופית", isFinal = true),
-        LetterInfo('נ', "Nun", "n", "נון"),
-        LetterInfo('ן', "Final Nun", "n (end of word)", "נון סופית", isFinal = true),
-        LetterInfo('ס', "Samekh", "s", "סמך"),
-        LetterInfo('ע', "Ayin", "silent (ah)", "עין"),
-        LetterInfo('פ', "Pe / Fe", "p / f", "פא"),
-        LetterInfo('ף', "Final Fe", "f (end of word)", "פא סופית", isFinal = true),
-        LetterInfo('צ', "Tsadi", "ts (as in cats)", "צדי"),
-        LetterInfo('ץ', "Final Tsadi", "ts (end of word)", "צדי סופית", isFinal = true),
-        LetterInfo('ק', "Kof", "k", "קוף"),
-        LetterInfo('ר', "Resh", "r", "ריש"),
-        LetterInfo('ש', "Shin / Sin", "sh / s", "שין"),
-        LetterInfo('ת', "Tav", "t", "תו"),
+        LetterInfo('א', "Alef", "silent (ah)", "אָלֶף"),
+        LetterInfo('ב', "Bet / Vet", "b / v", "בֵּט"),
+        LetterInfo('ג', "Gimel", "g (as in go)", "גִּימֶל"),
+        LetterInfo('ד', "Dalet", "d", "דָּאלֶת"),
+        LetterInfo('ה', "He", "h", "הֵיי"),
+        LetterInfo('ו', "Vav", "v / o / oo", "וָו"),
+        LetterInfo('ז', "Zayin", "z", "זַיִן"),
+        LetterInfo('ח', "Chet", "ch (as in Bach)", "חֵת"),
+        LetterInfo('ט', "Tet", "t", "טֵת"),
+        LetterInfo('י', "Yod", "y / ee", "יוֹד"),
+        LetterInfo('כ', "Kaf / Khaf", "k / kh", "כַּף"),
+        LetterInfo('ך', "Final Khaf", "kh (end of word)", "כַף סוֹפִית", isFinal = true),
+        LetterInfo('ל', "Lamed", "l", "לָמֶד"),
+        LetterInfo('מ', "Mem", "m", "מֵם"),
+        LetterInfo('ם', "Final Mem", "m (end of word)", "מֵם סוֹפִית", isFinal = true),
+        LetterInfo('נ', "Nun", "n", "נוּן"),
+        LetterInfo('ן', "Final Nun", "n (end of word)", "נוּן סוֹפִית", isFinal = true),
+        LetterInfo('ס', "Samekh", "s", "סָאמֶךְ"),
+        LetterInfo('ע', "Ayin", "silent (ah)", "עַיִן"),
+        LetterInfo('פ', "Pe / Fe", "p / f", "פֵּיי"),
+        LetterInfo('ף', "Final Fe", "f (end of word)", "פֵיי סוֹפִית", isFinal = true),
+        LetterInfo('צ', "Tsadi", "ts (as in cats)", "צָאדִי"),
+        LetterInfo('ץ', "Final Tsadi", "ts (end of word)", "צָאדִי סוֹפִית", isFinal = true),
+        LetterInfo('ק', "Kof", "k", "קוֹף"),
+        LetterInfo('ר', "Resh", "r", "רֵיישׁ"),
+        LetterInfo('ש', "Shin / Sin", "sh / s", "שִׁין"),
+        LetterInfo('ת', "Tav", "t", "תָּו"),
     )
 
     private val finalPairs = listOf('כ' to 'ך', 'מ' to 'ם', 'נ' to 'ן', 'פ' to 'ף', 'צ' to 'ץ')

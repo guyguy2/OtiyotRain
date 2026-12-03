@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -270,12 +271,51 @@ class LettersGameTest {
     @Test
     fun alefbetInfoCoversEveryLetterInOrder() {
         assertEquals(Alefbet.LETTERS, Alefbet.info.map { it.char }.joinToString(""))
+        val nikkud = '\u05B0'..'\u05C7'
         for (item in Alefbet.info) {
             assertTrue(item.char.toString(), item.name.isNotBlank())
             assertTrue(item.char.toString(), item.sound.isNotBlank())
             assertTrue(item.char.toString(), item.hebrewName.isNotBlank())
-            assertTrue(item.hebrewName, item.hebrewName.all { it in Alefbet.LETTERS || it == ' ' })
+            assertTrue(item.hebrewName, item.hebrewName.any { it in Alefbet.LETTERS })
+            assertTrue(
+                item.hebrewName,
+                item.hebrewName.all { it in Alefbet.LETTERS || it in nikkud || it == ' ' }
+            )
         }
         assertEquals(setOf('ך', 'ם', 'ן', 'ף', 'ץ'), Alefbet.info.filter { it.isFinal }.map { it.char }.toSet())
+    }
+
+    @Test
+    fun alefbetHebrewNamesAreVocalizedAndAvoidHomographs() {
+        val nikkud = '\u05B0'..'\u05C7'
+        val byChar = Alefbet.info.associateBy { it.char }
+
+        for (item in Alefbet.info) {
+            assertTrue(
+                "Expected nikkud in ${item.char}: ${item.hebrewName}",
+                item.hebrewName.any { it in nikkud }
+            )
+        }
+
+        assertNotEquals("אלף", byChar.getValue('א').hebrewName)
+        assertNotEquals("למד", byChar.getValue('ל').hebrewName)
+
+        val oldAmbiguousUnvoweled = mapOf(
+            'ב' to "בית",
+            'ד' to "דלת",
+            'ה' to "הא",
+            'ח' to "חית",
+            'ט' to "טית",
+            'ס' to "סמך",
+            'פ' to "פא",
+            'ף' to "פא סופית",
+            'צ' to "צדי",
+            'ץ' to "צדי סופית",
+            'ר' to "ריש",
+        )
+        for ((letter, oldName) in oldAmbiguousUnvoweled) {
+            val stripped = byChar.getValue(letter).hebrewName.filterNot { it in nikkud }
+            assertNotEquals("Expected phonetic override for $letter", oldName, stripped)
+        }
     }
 }
