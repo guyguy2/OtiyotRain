@@ -5,7 +5,7 @@ A cute libGDX Android game for learning Hebrew cursive, for ages 5-8.
 A picture and its word in print letters are shown on top. Cursive letters fall in bubbles. Tap them
 in reading order (right to left) until the word is written in cursive.
 
-- 35 words, 2 to 5 letters, no nikkud
+- 75 words, 2 to 5 letters, no nikkud
 - Points with a combo bonus, 1-3 stars per word, 5 words per level
 - No game over: missed letters come back, and a glow hint helps after mistakes or a long wait
 - Lookalike and final-form letters appear as distractors from level 4

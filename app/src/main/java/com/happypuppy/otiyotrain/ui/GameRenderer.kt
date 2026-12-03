@@ -102,12 +102,13 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
     private val layout = GlyphLayout()
     private var fonts: Fonts? = null
     private var fontScale = 0f
-    private val pictures: Map<String, Texture> =
-        (WordCatalog.words.map { it.id } + "puppy").associateWith { id ->
-            Texture(Gdx.files.internal("pictures/$id.png"), true).apply {
-                setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
-            }
+    private val pictures = mutableMapOf<String, Texture>()
+
+    private fun picture(id: String): Texture = pictures.getOrPut(id) {
+        Texture(Gdx.files.internal("pictures/$id.png"), true).apply {
+            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         }
+    }
 
     private var worldWidth = LettersGame.WIDTH
     private var worldHeight = 960f
@@ -315,7 +316,7 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
 
         batch.begin()
         val picture = cardSize - 24f
-        batch.draw(pictures.getValue(game.word.id), centre - picture / 2f, cardBottom() + 12f, picture, picture)
+        batch.draw(picture(game.word.id), centre - picture / 2f, cardBottom() + 12f, picture, picture)
         for (i in 0 until length) {
             val x = letterX(i, length)
             val lift = if (i == game.filled && game.phase == Phase.PLAYING) 5f else 0f
@@ -395,7 +396,7 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         batch.begin()
         centred(f.big, Alefbet.visualOrder("גשם אותיות"), centre, worldHeight * 0.68f + 130f, FILLED)
         centred(f.medium, "Otiyot Rain", centre, worldHeight * 0.68f + 52f, INK)
-        val puppy = pictures.getValue("puppy")
+        val puppy = picture("puppy")
         val width = 280f
         val height = width * puppy.height / puppy.width
         val bob = if (reducedMotion) 0f else MathUtils.sin(clock * 2.5f) * 8f
@@ -494,7 +495,7 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         roundRect(home.x, home.y, home.width, home.height, 40f)
         shapes.end()
         batch.begin()
-        val puppy = pictures.getValue("puppy")
+        val puppy = picture("puppy")
         val height = 170f
         val width = height * puppy.width / puppy.height
         batch.draw(puppy, centre - width / 2f, middle + 165f, width, height)

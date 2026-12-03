@@ -180,6 +180,7 @@ class LettersGameTest {
     fun everyWordIsHebrewLettersWithAPictureAndFitsALevel() {
         val ids = WordCatalog.words.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
+        assertEquals(WordCatalog.words.size, WordCatalog.words.map { it.hebrew }.toSet().size)
         for (word in WordCatalog.words) {
             assertTrue(word.id, word.hebrew.all { it in Alefbet.LETTERS })
             assertTrue(word.id, word.hebrew.length in 2..5)
@@ -188,6 +189,14 @@ class LettersGameTest {
         for (level in 1..8) {
             val usable = WordCatalog.words.count { it.hebrew.length in Levels.config(level).wordLengths }
             assertTrue("level $level", usable >= Levels.WORDS_PER_LEVEL)
+        }
+    }
+
+    @Test
+    fun everyHebrewLetterAppearsInWordCatalog() {
+        val used = WordCatalog.words.flatMap { it.hebrew.toList() }.toSet()
+        for (letter in Alefbet.LETTERS) {
+            assertTrue("missing $letter", letter in used)
         }
     }
 
