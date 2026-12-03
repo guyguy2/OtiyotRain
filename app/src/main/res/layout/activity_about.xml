@@ -20,22 +20,64 @@
         android:minHeight="48dp"
         android:text="@string/about_back" />
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:accessibilityHeading="true"
-        android:text="@string/about_title"
-        android:textColor="#6A2FB8"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="20dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
 
-    <TextView
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityHeading="true"
+            android:gravity="center"
+            android:text="@string/about_title"
+            android:textColor="#6A2FB8"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/about_version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="#2B2250"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/about_version"
-        android:textColor="#2B2250"
-        android:textSize="14sp" />
+        android:layout_marginTop="20dp"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/about_rate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/about_rate_button" />
+
+        <Button
+            android:id="@+id/about_open_licenses"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="@string/about_licenses_button" />
+
+    </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
@@ -91,23 +133,40 @@
         android:textColor="#2B2250"
         android:textSize="16sp" />
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:accessibilityHeading="true"
-        android:text="@string/about_licenses_heading"
-        android:textColor="#2B2250"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="28dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:id="@+id/about_licenses"
-        android:layout_marginTop="8dp"
-        android:textColor="#2B2250"
-        android:textSize="12sp" />
+        <ImageView
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/happy_puppy_logo_badge" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/about_studio_name"
+            android:textColor="#2B2250"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/about_copyright"
+            android:textColor="#4A3F73"
+            android:textSize="13sp" />
+
+    </LinearLayout>
 
 </LinearLayout>
 </ScrollView>

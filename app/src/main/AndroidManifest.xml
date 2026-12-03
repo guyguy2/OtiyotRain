@@ -35,6 +35,10 @@
             android:exported="false"
             android:theme="@style/AboutTheme" />
         <activity
+            android:name=".LicensesActivity"
+            android:exported="false"
+            android:theme="@style/AboutTheme" />
+        <activity
             android:name=".LearnActivity"
             android:exported="false"
             android:theme="@style/AboutTheme" />

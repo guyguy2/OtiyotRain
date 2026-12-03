@@ -2,7 +2,18 @@
     <string name="app_name">Otiyot Rain</string>
     <string name="about_title">About Otiyot Rain</string>
     <string name="about_back">Back to the game</string>
-    <string name="about_version">Version %1$s, made by HappyPuppyApps</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_rate_button">Rate on Google Play</string>
+    <string name="about_licenses_button">Open-source licenses</string>
+    <string name="about_studio_name">HappyPuppyApps</string>
+    <string name="about_copyright">&#169; 2026 HappyPuppyApps</string>
+    <string name="about_link_error">Could not open Google Play on this device.</string>
+    <string name="licenses_back">Back</string>
+    <string name="parent_gate_title">Ask a grown-up</string>
+    <string name="parent_gate_subtitle">Solve this to open Google Play:</string>
+    <string name="parent_gate_question">%1$d &#215; %2$d = ?</string>
+    <string name="parent_gate_wrong">Not quite. Try the new one.</string>
+    <string name="parent_gate_cancel">Cancel</string>
     <string name="about_privacy_heading">Privacy</string>
     <string name="about_privacy">Otiyot Rain collects no data. It has no ads, no accounts, no purchases, no analytics and no internet permission.\n\nYour best score, sound setting and starting level are saved on your device, and in your Android backup if you have that turned on.\n\nTo say a word aloud, the game passes that word to the text-to-speech engine on your device, which has its own settings and privacy policy.</string>
     <string name="about_contact_heading">Contact</string>

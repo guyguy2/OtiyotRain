@@ -15,7 +15,8 @@ Repo-specific contracts. Workspace rules in [../AGENTS.md](../AGENTS.md) and
 - Sound effects plus device text-to-speech for the completed word
 - Points, combo, 1-3 stars per word, levels of 5 words
 - Google Play release: declare target ages `5 and under` and `6-8` (Families Policy). Never declare
-  13+ for this game. Keep it free of ads, SDKs, network access and outbound links
+  13+ for this game. Keep it free of ads, SDKs and network access; keep any outbound link (such as
+  Rate on Google Play) behind a parent gate
 
 ## Architecture
 - `sim/` is pure Kotlin (no `android.*` or `com.badlogic.gdx.*`) and holds all rules; test it on the JVM
