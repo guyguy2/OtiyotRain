@@ -103,6 +103,15 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
     private var fonts: Fonts? = null
     private var fontScale = 0f
     private val pictures = mutableMapOf<String, Texture>()
+    private var happyPuppyLogo: Texture? = null
+    private var happyPuppyLogoChecked = false
+    private val splashSkyBottom = Color()
+    private val splashSkyTop = Color()
+    private val splashHaloColor = Color()
+    private val splashAccentColor = Color()
+    private val splashTrackColor = Color()
+    private val splashInkColor = Color()
+    private val splashSubInkColor = Color()
 
     private fun picture(id: String): Texture = pictures.getOrPut(id) {
         Texture(Gdx.files.internal("pictures/$id.png"), true).apply {
@@ -213,6 +222,134 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
             Phase.LEVEL_COMPLETE -> drawLevelComplete(f, game)
             else -> Unit
         }
+    }
+
+    fun renderStartupSplash(
+        projection: Matrix4,
+        backdropAlpha: Float,
+        contentAlpha: Float,
+        contentScale: Float,
+        progress: Float,
+    ) {
+        val f = fonts ?: return
+        val bgAlpha = backdropAlpha.coerceIn(0f, 1f)
+        val fgAlpha = contentAlpha.coerceIn(0f, 1f)
+        if (bgAlpha <= 0.001f && fgAlpha <= 0.001f) return
+
+        shapes.projectionMatrix = projection
+        batch.projectionMatrix = projection
+
+        if (bgAlpha >= 0.999f) {
+            Gdx.gl.glClearColor(SKY_BOTTOM.r, SKY_BOTTOM.g, SKY_BOTTOM.b, 1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        }
+
+        val cx = worldWidth * 0.5f
+        val topEdge = top - 24f
+        val bottomEdge = 24f
+        val cy = bottomEdge + (topEdge - bottomEdge) * 0.5f
+        val scale = contentScale.coerceIn(0.85f, 1.05f)
+
+        val mascotY = cy + 165f
+        val studioTitleY = cy + 50f
+        val presentsY = cy + 12f
+        val dividerY = cy - 22f
+        val emblemY = cy - 82f
+        val gameTitleY = cy - 150f
+        val taglineY = cy - 212f
+        val barW = 200f
+        val barH = 6f
+        val barY = 86f
+        val skipHintY = 54f
+
+        beginShapes()
+        if (bgAlpha > 0.001f) {
+            splashSkyBottom.set(SKY_BOTTOM).apply { a = bgAlpha }
+            splashSkyTop.set(SKY_TOP).apply { a = bgAlpha }
+            shapes.rect(0f, 0f, worldWidth, worldHeight, splashSkyBottom, splashSkyBottom, splashSkyTop, splashSkyTop)
+        }
+
+        if (fgAlpha > 0.001f) {
+            // Soft white and sky halos behind the studio mascot
+            splashHaloColor.set(1f, 1f, 1f, 0.36f * fgAlpha)
+            shapes.color = splashHaloColor
+            shapes.circle(cx, mascotY, 132f * scale, 36)
+            splashHaloColor.set(1f, 1f, 1f, 0.68f * fgAlpha)
+            shapes.color = splashHaloColor
+            shapes.circle(cx, mascotY, 92f * scale, 32)
+
+            // Sky-blue divider pill
+            splashAccentColor.set(SPLASH_DIVIDER).apply { a = 0.85f * fgAlpha }
+            shapes.color = splashAccentColor
+            roundRect(cx - 32f, dividerY - 2f, 64f, 4f, 2f)
+
+            // Cheerful Otiyot Rain bubble emblem matching launcher icon
+            val bubbleRadius = 29f * scale
+            splashHaloColor.set(1f, 1f, 1f, fgAlpha)
+            shapes.color = splashHaloColor
+            shapes.circle(cx, emblemY, bubbleRadius, 36)
+            splashAccentColor.set(SPLASH_BUBBLE_PINK).apply { a = fgAlpha }
+            shapes.color = splashAccentColor
+            shapes.circle(cx, emblemY, bubbleRadius - 3f, 36)
+            splashHaloColor.set(1f, 1f, 1f, 0.85f * fgAlpha)
+            shapes.color = splashHaloColor
+            shapes.circle(cx - bubbleRadius * 0.42f, emblemY + bubbleRadius * 0.44f, 4f * scale, 16)
+
+            // Warm/sky progress track and fill
+            splashTrackColor.set(1f, 1f, 1f, 0.78f * fgAlpha)
+            shapes.color = splashTrackColor
+            roundRect(cx - barW * 0.5f, barY, barW, barH, barH * 0.5f)
+            val fillW = (barW * progress.coerceIn(0f, 1f)).coerceAtLeast(if (progress > 0f) barH else 0f)
+            if (fillW > 0f) {
+                splashAccentColor.set(SPLASH_PROGRESS_FILL).apply { a = fgAlpha }
+                shapes.color = splashAccentColor
+                roundRect(cx - barW * 0.5f, barY, fillW, barH, barH * 0.5f)
+            }
+        }
+        shapes.end()
+
+        if (fgAlpha <= 0.001f) return
+
+        val logoTexture = loadHappyPuppyLogoIfAvailable()
+        splashInkColor.set(SPLASH_INK).apply { a = fgAlpha }
+        splashSubInkColor.set(SPLASH_SUB_INK).apply { a = fgAlpha }
+        val emblemInk = splashAccentColor.set(FILLED).apply { a = fgAlpha }
+
+        batch.begin()
+        if (logoTexture != null) {
+            val aspect = logoTexture.width.toFloat() / logoTexture.height.coerceAtLeast(1).toFloat()
+            val drawW = 216f * scale
+            val drawH = drawW / aspect
+            batch.setColor(1f, 1f, 1f, fgAlpha)
+            batch.draw(logoTexture, cx - drawW * 0.5f, mascotY - drawH * 0.5f, drawW, drawH)
+            batch.setColor(1f, 1f, 1f, 1f)
+        }
+
+        letter(f.bubble, 'א', cx, emblemY, emblemInk)
+        centred(f.medium, "Happy Puppy Apps", cx, studioTitleY, splashInkColor)
+        centred(f.small, "presents", cx, presentsY, splashSubInkColor)
+        centred(f.big, "Otiyot Rain", cx, gameTitleY, splashInkColor)
+        centred(f.small, "Catch the Hebrew letters", cx, taglineY, splashSubInkColor)
+        centred(f.small, "Tap to skip", cx, skipHintY, splashSubInkColor)
+        batch.end()
+
+        f.small.color = Color.WHITE
+        f.medium.color = Color.WHITE
+        f.big.color = Color.WHITE
+        f.bubble.color = Color.WHITE
+    }
+
+    private fun loadHappyPuppyLogoIfAvailable(): Texture? {
+        if (!happyPuppyLogoChecked) {
+            happyPuppyLogoChecked = true
+            val file = Gdx.files?.internal("images/happy_puppy_logo.png")
+            if (file != null && file.exists()) {
+                happyPuppyLogo = Texture(file).apply {
+                    setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+                }
+            }
+        }
+        return happyPuppyLogo
     }
 
     private fun animate(dt: Float) {
@@ -591,6 +728,9 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
     override fun dispose() {
         fonts?.dispose()
         pictures.values.forEach { it.dispose() }
+        happyPuppyLogo?.dispose()
+        happyPuppyLogo = null
+        happyPuppyLogoChecked = false
         batch.dispose()
         shapes.dispose()
     }
@@ -605,6 +745,11 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
 
         val SKY_TOP: Color = Color.valueOf("9ED8FF")
         val SKY_BOTTOM: Color = Color.valueOf("E8F7FF")
+        val SPLASH_INK: Color = Color.valueOf("16243D")
+        val SPLASH_SUB_INK: Color = Color.valueOf("334155")
+        val SPLASH_DIVIDER: Color = Color.valueOf("38BDF8")
+        val SPLASH_BUBBLE_PINK: Color = Color.valueOf("FFC2D4")
+        val SPLASH_PROGRESS_FILL: Color = Color.valueOf("F59E0B")
         val GRASS: Color = Color.valueOf("A8E08A")
         val PANEL: Color = Color.valueOf("FFF4E0")
         val CARD: Color = Color.valueOf("FFFFFF")

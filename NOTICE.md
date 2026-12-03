@@ -8,7 +8,9 @@ The MIT license covers the code. These assets keep their own licenses.
 | `assets/fonts/cursive.ttf` (Gveret Levin) | github.com/google/fonts `ofl/gveretlevin` | OFL 1.1, `app/src/main/assets/licenses/GveretLevin-OFL.txt` |
 | `assets/pictures/*.png` except `puppy.png` | github.com/googlefonts/noto-emoji `2D/svg` | Apache 2.0, see below |
 | `assets/pictures/puppy.png` | HappyPuppyApps studio mascot | Studio asset, not MIT |
+| `assets/images/happy_puppy_logo.png` | HappyPuppyApps studio mascot | Studio asset, not MIT |
 | `res/drawable-nodpi/happy_puppy_logo_badge.webp` | HappyPuppyApps studio badge | Studio asset, not MIT |
+| `res/drawable-xxxhdpi/splash_branding_happy_puppy.webp` | HappyPuppyApps studio splash branding | Studio asset, not MIT |
 | Launcher and store icons | Drawn by `scripts/make-icon.py` with Gveret Levin | MIT, same as the code |
 | `assets/sfx/*.wav` | Synthesized by `scripts/make-sfx.py` | MIT, same as the code |
 

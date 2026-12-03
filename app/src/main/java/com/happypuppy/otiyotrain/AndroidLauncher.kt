@@ -2,9 +2,11 @@ package com.happypuppy.otiyotrain
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import java.util.Locale
@@ -13,7 +15,15 @@ class AndroidLauncher : AndroidApplication() {
     private var tts: TextToSpeech? = null
     private var hebrewReady = false
 
+    @Volatile
+    private var firstFrameRendered = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        val splashStartMs = SystemClock.uptimeMillis()
+        splashScreen.setKeepOnScreenCondition {
+            !firstFrameRendered && (SystemClock.uptimeMillis() - splashStartMs) < SPLASH_MAX_HOLD_MS
+        }
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(applicationContext) { status ->
             val engine = tts
@@ -40,12 +50,25 @@ class AndroidLauncher : AndroidApplication() {
         val openLearn: (Boolean) -> Unit = { soundOn ->
             runOnUiThread { startActivity(LearnActivity.intent(this, soundOn)) }
         }
-        initialize(OtiyotRainGame(speaker, animationsOff, openAbout, openLearn), config)
+        initialize(
+            OtiyotRainGame(
+                speaker = speaker,
+                reducedMotion = animationsOff,
+                openAbout = openAbout,
+                openLearn = openLearn,
+                onFirstFrameRendered = { firstFrameRendered = true },
+            ),
+            config,
+        )
     }
 
     override fun onDestroy() {
         tts?.shutdown()
         tts = null
         super.onDestroy()
+    }
+
+    private companion object {
+        const val SPLASH_MAX_HOLD_MS = 1_200L
     }
 }
