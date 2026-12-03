@@ -20,6 +20,7 @@ import com.happypuppy.otiyotrain.sim.GameEvent
 import com.happypuppy.otiyotrain.sim.LettersGame
 import com.happypuppy.otiyotrain.sim.Levels
 import com.happypuppy.otiyotrain.sim.Phase
+import com.happypuppy.otiyotrain.sim.Praise
 import com.happypuppy.otiyotrain.sim.WordCatalog
 
 enum class Action { PLAY, PAUSE, RESUME, HOME, NEXT_LEVEL, SAY_WORD, TOGGLE_SOUND, ABOUT }
@@ -339,16 +340,13 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         val y = playHeight * 0.62f
         beginShapes()
         shapes.color = CARD
-        roundRect(centre - 200f, y - 110f, 400f, 220f, 32f)
-        stars(centre, y + 30f, game.lastStars)
+        roundRect(centre - 200f, y - 140f, 400f, 260f, 32f)
+        stars(centre, y + 42f, game.lastStars)
         shapes.end()
         batch.begin()
-        val praise = when (game.lastStars) {
-            3 -> "Perfect!"
-            2 -> "Great job!"
-            else -> "You did it!"
-        }
-        centred(f.medium, praise, centre, y - 60f, INK)
+        val praise = Praise.forStars(game.lastStars)
+        centred(f.medium, praise.english, centre, y - 46f, INK)
+        centred(f.medium, Alefbet.visualOrder(praise.hebrew), centre, y - 98f, FILLED)
         batch.end()
     }
 
@@ -409,12 +407,12 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         val centre = worldWidth / 2f
         val middle = worldHeight / 2f
         buttons.clear()
-        val next = button(Action.NEXT_LEVEL, centre - 150f, middle - 190f, 300f, 90f)
-        val home = button(Action.HOME, centre - 150f, middle - 290f, 300f, 80f)
-        modal(middle - 320f, 660f)
+        val next = button(Action.NEXT_LEVEL, centre - 150f, middle - 205f, 300f, 90f)
+        val home = button(Action.HOME, centre - 150f, middle - 305f, 300f, 80f)
+        modal(middle - 340f, 700f)
         beginShapes()
         val earned = Math.round(game.levelStars / Levels.WORDS_PER_LEVEL.toFloat())
-        stars(centre, middle + 20f, earned)
+        stars(centre, middle + 4f, earned)
         shapes.color = PRIMARY
         roundRect(next.x, next.y, next.width, next.height, 45f)
         shapes.color = SLOT
@@ -422,11 +420,12 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         shapes.end()
         batch.begin()
         val puppy = pictures.getValue("puppy")
-        val height = 180f
+        val height = 170f
         val width = height * puppy.width / puppy.height
-        batch.draw(puppy, centre - width / 2f, middle + 140f, width, height)
-        centred(f.medium, "Level ${game.level} complete!", centre, middle + 100f, INK)
-        centred(f.small, "${game.levelStars} stars  -  Score ${game.score}", centre, middle - 55f, INK)
+        batch.draw(puppy, centre - width / 2f, middle + 165f, width, height)
+        centred(f.medium, "Level ${game.level} complete!", centre, middle + 128f, INK)
+        centred(f.medium, Alefbet.visualOrder(Praise.LEVEL_COMPLETE_HEBREW), centre, middle + 80f, FILLED)
+        centred(f.small, "${game.levelStars} stars  -  Score ${game.score}", centre, middle - 72f, INK)
         centred(f.medium, "Next level", centre, next.y + next.height / 2f, Color.WHITE)
         centred(f.medium, "Home", centre, home.y + home.height / 2f, INK)
         batch.end()

@@ -39,7 +39,20 @@ object Alefbet {
 
     /**
      * Left-to-right glyph order for a Hebrew-only string. libGDX has no bidi support, so this is
-     * only valid for text made of Hebrew letters and spaces.
+     * only valid for text made of Hebrew letters, spaces, and trailing punctuation (no digits).
      */
     fun visualOrder(hebrew: String): String = hebrew.reversed()
+}
+
+/** Bilingual praise text shown when a word or level is completed. */
+data class Praise(val english: String, val hebrew: String) {
+    companion object {
+        const val LEVEL_COMPLETE_HEBREW = "שלב הושלם!"
+
+        fun forStars(stars: Int): Praise = when (stars) {
+            3 -> Praise("Perfect!", "מושלם!")
+            2 -> Praise("Great job!", "כל הכבוד!")
+            else -> Praise("You did it!", "הצלחת!")
+        }
+    }
 }

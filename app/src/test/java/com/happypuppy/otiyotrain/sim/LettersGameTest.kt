@@ -203,4 +203,18 @@ class LettersGameTest {
     fun visualOrderPutsTheFirstLetterOnTheRight() {
         assertEquals("בלכ", Alefbet.visualOrder("כלב"))
     }
+
+    @Test
+    fun praiseHasHebrewTextWithSupportedGlyphs() {
+        assertEquals(Praise("Perfect!", "מושלם!"), Praise.forStars(3))
+        assertEquals(Praise("Great job!", "כל הכבוד!"), Praise.forStars(2))
+        assertEquals(Praise("You did it!", "הצלחת!"), Praise.forStars(1))
+
+        val allowed = Alefbet.LETTERS + " !"
+        val hebrewLines = (1..3).map { Praise.forStars(it).hebrew } + Praise.LEVEL_COMPLETE_HEBREW
+        for (line in hebrewLines) {
+            assertTrue(line, line.all { it in allowed })
+            assertEquals('!', Alefbet.visualOrder(line).first())
+        }
+    }
 }
