@@ -1,1 +1,5 @@
-First release: catch falling cursive letters and spell 35 Hebrew words.
+What's new in 1.0.1:
+- Expanded word catalog from 35 to 75 everyday Hebrew words
+- Added a Learn Letters screen with print, cursive, and Hebrew pronunciation
+- Added Settings with selectable starting levels and Hebrew praise messages
+- Added Happy Puppy Apps branding, startup splash screen, and updated About screen
