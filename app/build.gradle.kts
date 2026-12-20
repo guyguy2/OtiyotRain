@@ -58,8 +58,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Falls back to the debug key so the project still builds without the upload key.
-            signingConfig = signingConfigs.getByName(if (releaseKeystorePath != null) "release" else "debug")
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }

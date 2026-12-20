@@ -11,6 +11,7 @@ Repo-specific contract for **Otiyot Rain**. Workspace rules in [../AGENTS.md](..
 - 75 concrete nouns (`scripts/words.tsv`) without nikkud; Noto Emoji pictures; SFX plus device TTS for the completed word.
 - Points, combo, 1-3 stars per word, levels of 5 words.
 - **Google Play Families Policy:** Declare target ages `5 and under` and `6-8` (never `13+`); keep free of ads, SDKs, and network access; keep any outbound link behind `ParentGateChallenge`.
+- **Theme Exception:** Uses a light/cozy kids sky palette (`#E8F7FF` splash background) as a deliberate Play Families exception to the dark-first `#0B1020` arcade default.
 
 ## Architecture & Invariants
 - `sim/` is pure Kotlin (no `android.*` or `com.badlogic.gdx.*` imports) and holds all rules; test it on the JVM.
@@ -20,8 +21,5 @@ Repo-specific contract for **Otiyot Rain**. Workspace rules in [../AGENTS.md](..
 ## Build & Verify
 See [README.md](README.md) (`emulator-5564` for `Pixel_10`).
 
-## Agent Execution
-
-- Use subagents (`invoke_subagent`, `run_workflow`, `/swarm`) and/or Rex panes running separate `agy` instances (`rex split` / `rex window new ... -- agy -i "..."` or `agy -p "..."`) as needed when parallelism, context isolation, or a live monitorable session makes sense. Skip delegation for trivial edits; isolate concurrent writers via `workspace: "share"` or `git worktree add`, and follow `/Users/guy/dev/android/AGENTS.md` (Section 4) and `android-orchestration`.
-- Prompt the user **one decision or action at a time** (multiple choice via `ask_question` when available, with `(Recommended)` first and a brief reason; see `/Users/guy/dev/android/AGENTS.md` Section 5).
-- **UI Controls:** Prefer clear, recognizable icons over text labels in buttons, toolbars, and compact controls whenever the meaning is obvious (pair icon-only controls with localized `contentDescription`, tooltips where helpful, and `>= 48.dp` touch targets; keep concise text only when an icon alone would be ambiguous).
+## Agent Execution & Workflow
+- Follow [../AGENTS.md](../AGENTS.md) (`games/AGENTS.md`) and `/Users/guy/dev/android/AGENTS.md` for orchestration, model floors, one-at-a-time prompting, icons-over-text controls, and feature/bug/release workflows.
