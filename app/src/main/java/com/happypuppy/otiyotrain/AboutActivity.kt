@@ -28,7 +28,7 @@ class AboutActivity : Activity() {
         setContentView(R.layout.activity_about)
         findViewById<View>(R.id.about_back).setOnClickListener { finish() }
         findViewById<TextView>(R.id.about_version).text =
-            getString(R.string.about_version, readVersionName())
+            getString(R.string.about_version, readFullVersionInfo())
         findViewById<View>(R.id.about_rate).setOnClickListener {
             showParentGate { openPlayStore() }
         }
@@ -37,14 +37,25 @@ class AboutActivity : Activity() {
         }
     }
 
-    private fun readVersionName(): String {
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0)
+    private fun readFullVersionInfo(): String {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            val versionName = info.versionName ?: "1.0.0"
+            val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                info.versionCode.toLong()
+            }
+            "$versionName ($versionCode)"
+        } catch (_: Exception) {
+            "1.0.0 (1)"
         }
-        return info.versionName ?: "1.0.0"
     }
 
     private fun showParentGate(onPassed: () -> Unit) {

@@ -50,9 +50,36 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
+            android:fontFeatureSettings="tnum"
             android:gravity="center"
             android:textColor="#2B2250"
             android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/about_trust_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_about_trust_pill"
+            android:gravity="center"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp"
+            android:text="@string/about_trust_pill"
+            android:textColor="#2B2250"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/about_families_note"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/about_families_note"
+            android:textColor="#4A3F73"
+            android:textSize="13sp" />
 
     </LinearLayout>
 
