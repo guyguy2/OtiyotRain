@@ -443,9 +443,13 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         }
         shapes.color = CARD
         roundRect(pause.x, pause.y, pause.width, pause.height, 18f)
-        shapes.color = INK
-        shapes.rect(pause.x + 22f, pause.y + 19f, 8f, 30f)
-        shapes.rect(pause.x + 38f, pause.y + 19f, 8f, 30f)
+        OtiyotUiIcons.drawPauseIcon(
+            shapes,
+            pause.x + pause.width * 0.5f,
+            pause.y + pause.height * 0.5f,
+            INK,
+            scale = 1.0f,
+        )
         shapes.end()
 
         // Tapping the picture says the word again.
@@ -516,8 +520,18 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         val centre = worldWidth / 2f
         val play = button(Action.PLAY, centre - 160f, worldHeight * 0.27f, 320f, 104f)
         val learn = button(Action.LEARN, centre - 160f, play.y - 92f, 320f, 76f)
-        val settings = button(Action.OPEN_SETTINGS, centre - 170f, learn.y - 82f, 180f, 66f)
-        val about = button(Action.ABOUT, centre + 30f, settings.y, 140f, 66f)
+        val settingsSpec = OtiyotUiControls.titleSettingsBounds(centre, learn.y - 82f)
+        val aboutSpec = OtiyotUiControls.titleAboutBounds(centre, settingsSpec.y)
+        val settings = button(Action.OPEN_SETTINGS, settingsSpec.x, settingsSpec.y, settingsSpec.width, settingsSpec.height)
+        val about = button(Action.ABOUT, aboutSpec.x, aboutSpec.y, aboutSpec.width, aboutSpec.height)
+
+        val settingsIconScale = 0.88f
+        val aboutIconScale = 0.88f
+        val settingsPair = iconLabelStart(f.small, "Settings", settings.x + settings.width * 0.5f, 22f, 9f)
+        val aboutPair = iconLabelStart(f.small, "About", about.x + about.width * 0.5f, 22f, 9f)
+        val settingsTextX = settingsPair + 22f + 9f
+        val aboutTextX = aboutPair + 22f + 9f
+
         beginShapes()
         shapes.color = CARD
         roundRect(centre - 230f, worldHeight * 0.68f, 460f, 190f, 36f)
@@ -528,6 +542,22 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         shapes.color = CARD
         roundRect(settings.x, settings.y, settings.width, settings.height, 33f)
         roundRect(about.x, about.y, about.width, about.height, 33f)
+        OtiyotUiIcons.drawSettingsGearIcon(
+            shapes,
+            settingsPair + 11f,
+            settings.y + settings.height * 0.5f,
+            FILLED,
+            CARD,
+            scale = settingsIconScale,
+        )
+        OtiyotUiIcons.drawInfoIcon(
+            shapes,
+            aboutPair + 11f,
+            about.y + about.height * 0.5f,
+            FILLED,
+            CARD,
+            scale = aboutIconScale,
+        )
         shapes.end()
 
         batch.begin()
@@ -541,8 +571,8 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         batch.draw(puppy, centre - width / 2f, puppyY, width, height)
         centred(f.big, "PLAY", centre, play.y + play.height / 2f, Color.WHITE)
         centred(f.medium, "Learn Letters", centre, learn.y + learn.height / 2f, Color.WHITE)
-        centred(f.small, "Settings", settings.x + settings.width / 2f, settings.y + settings.height / 2f, INK)
-        centred(f.small, "About", about.x + about.width / 2f, about.y + about.height / 2f, INK)
+        left(f.small, "Settings", settingsTextX, settings.y + settings.height * 0.5f, INK)
+        left(f.small, "About", aboutTextX, about.y + about.height * 0.5f, INK)
         val status = if (bestScore > 0) "Level $startLevel  -  Best score: $bestScore" else "Starting level: $startLevel"
         centred(f.small, status, centre, settings.y - 34f, INK)
         batch.end()
@@ -552,7 +582,9 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         val centre = worldWidth / 2f
         val middle = worldHeight / 2f
         val cardBottom = (middle - 390f).coerceAtMost(top - 804f).coerceAtLeast(24f)
-        val cardTop = cardBottom + 780f
+        val cardTop = cardBottom + OtiyotUiControls.SETTINGS_CARD_HEIGHT
+        val closeSpec = OtiyotUiControls.settingsCloseBounds(centre, cardTop)
+        val closeBtn = button(Action.CLOSE_SETTINGS, closeSpec.x, closeSpec.y, closeSpec.width, closeSpec.height)
         val sound = button(Action.TOGGLE_SOUND, centre - 214f, cardTop - 156f, 428f, 68f)
         val levelActions = listOf(
             Action.LEVEL_1, Action.LEVEL_2, Action.LEVEL_3, Action.LEVEL_4, Action.LEVEL_5,
@@ -562,12 +594,32 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
             lvl to button(action, centre - 214f, cardTop - 294f - index * 86f, 428f, 72f)
         }
         val done = button(Action.CLOSE_SETTINGS, centre - 140f, cardBottom + 32f, 280f, 78f)
+        val soundLabel = if (soundOn) "Sound: ON" else "Sound: OFF"
+        val soundPair = iconLabelStart(f.medium, soundLabel, centre, 28f, 12f)
+        val soundIconColor = if (soundOn) FILLED else WRONG
 
         beginShapes()
         shapes.color = CARD
-        roundRect(centre - 240f, cardBottom, 480f, 780f, 36f)
+        roundRect(centre - OtiyotUiControls.SETTINGS_CARD_WIDTH * 0.5f, cardBottom, OtiyotUiControls.SETTINGS_CARD_WIDTH, OtiyotUiControls.SETTINGS_CARD_HEIGHT, 36f)
+        shapes.color = SLOT
+        roundRect(closeBtn.x, closeBtn.y, closeBtn.width, closeBtn.height, 24f)
+        OtiyotUiIcons.drawCloseIcon(
+            shapes,
+            closeBtn.x + closeBtn.width * 0.5f,
+            closeBtn.y + closeBtn.height * 0.5f,
+            INK,
+            scale = 0.92f,
+        )
         shapes.color = SLOT
         roundRect(sound.x, sound.y, sound.width, sound.height, 34f)
+        OtiyotUiIcons.drawSpeakerIcon(
+            shapes,
+            soundPair + 14f,
+            sound.y + sound.height * 0.5f,
+            soundIconColor,
+            muted = !soundOn,
+            scale = 1.25f,
+        )
         for ((lvl, rect) in levelButtons) {
             val selected = lvl == startLevel
             if (selected) {
@@ -582,8 +634,8 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         shapes.end()
 
         batch.begin()
-        centred(f.big, "Settings", centre, cardTop - 52f, INK)
-        centred(f.medium, if (soundOn) "Sound: ON" else "Sound: OFF", centre, sound.y + sound.height / 2f, INK)
+        centred(f.big, "Settings", centre, cardTop - OtiyotUiControls.SETTINGS_TITLE_OFFSET_FROM_TOP, INK)
+        left(f.medium, soundLabel, soundPair + 28f + 12f, sound.y + sound.height * 0.5f, INK)
         centred(f.small, "Starting level", centre, cardTop - 196f, INK)
         for ((lvl, rect) in levelButtons) {
             val textColor = if (lvl == startLevel) Color.WHITE else INK
@@ -600,6 +652,11 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         val resume = button(Action.RESUME, centre - 150f, middle + 10f, 300f, 90f)
         val sound = button(Action.TOGGLE_SOUND, centre - 150f, middle - 95f, 300f, 80f)
         val home = button(Action.HOME, centre - 150f, middle - 190f, 300f, 80f)
+        val soundLabel = if (soundOn) "Sound: ON" else "Sound: OFF"
+        val soundPair = iconLabelStart(f.medium, soundLabel, centre, 28f, 10f)
+        val homePair = iconLabelStart(f.medium, "Home", centre, 26f, 10f)
+        val soundIconColor = if (soundOn) FILLED else WRONG
+
         modal(middle - 220f, 440f)
         beginShapes()
         shapes.color = PRIMARY
@@ -607,12 +664,28 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         shapes.color = SLOT
         roundRect(sound.x, sound.y, sound.width, sound.height, 40f)
         roundRect(home.x, home.y, home.width, home.height, 40f)
+        OtiyotUiIcons.drawSpeakerIcon(
+            shapes,
+            soundPair + 14f,
+            sound.y + sound.height * 0.5f,
+            soundIconColor,
+            muted = !soundOn,
+            scale = 1.2f,
+        )
+        OtiyotUiIcons.drawHomeIcon(
+            shapes,
+            homePair + 13f,
+            home.y + home.height * 0.5f,
+            FILLED,
+            SLOT,
+            scale = 1.0f,
+        )
         shapes.end()
         batch.begin()
         centred(f.big, "Paused", centre, middle + 165f, INK)
         centred(f.medium, "Keep playing", centre, resume.y + resume.height / 2f, Color.WHITE)
-        centred(f.medium, if (soundOn) "Sound: ON" else "Sound: OFF", centre, sound.y + sound.height / 2f, INK)
-        centred(f.medium, "Home", centre, home.y + home.height / 2f, INK)
+        left(f.medium, soundLabel, soundPair + 28f + 10f, sound.y + sound.height * 0.5f, INK)
+        left(f.medium, "Home", homePair + 26f + 10f, home.y + home.height * 0.5f, INK)
         batch.end()
     }
 
@@ -622,6 +695,7 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         buttons.clear()
         val next = button(Action.NEXT_LEVEL, centre - 150f, middle - 205f, 300f, 90f)
         val home = button(Action.HOME, centre - 150f, middle - 305f, 300f, 80f)
+        val homePair = iconLabelStart(f.medium, "Home", centre, 26f, 10f)
         modal(middle - 340f, 700f)
         beginShapes()
         val earned = Math.round(game.levelStars / Levels.WORDS_PER_LEVEL.toFloat())
@@ -630,6 +704,14 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         roundRect(next.x, next.y, next.width, next.height, 45f)
         shapes.color = SLOT
         roundRect(home.x, home.y, home.width, home.height, 40f)
+        OtiyotUiIcons.drawHomeIcon(
+            shapes,
+            homePair + 13f,
+            home.y + home.height * 0.5f,
+            FILLED,
+            SLOT,
+            scale = 1.0f,
+        )
         shapes.end()
         batch.begin()
         val puppy = picture("puppy")
@@ -640,7 +722,7 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         centred(f.medium, Alefbet.visualOrder(Praise.LEVEL_COMPLETE_HEBREW), centre, middle + 80f, FILLED)
         centred(f.small, "${game.levelStars} stars  -  Score ${game.score}", centre, middle - 72f, INK)
         centred(f.medium, "Next level", centre, next.y + next.height / 2f, Color.WHITE)
-        centred(f.medium, "Home", centre, home.y + home.height / 2f, INK)
+        left(f.medium, "Home", homePair + 26f + 10f, home.y + home.height * 0.5f, INK)
         batch.end()
     }
 
@@ -719,8 +801,13 @@ class GameRenderer(private val reducedMotion: Boolean) : Disposable {
         font.draw(batch, layout, x - layout.width / 2f, y + layout.height / 2f)
     }
 
-    private fun left(font: BitmapFont, text: String, x: Float, y: Float) {
-        font.color = INK
+    private fun iconLabelStart(font: BitmapFont, text: String, centerX: Float, iconWidth: Float, gap: Float): Float {
+        layout.setText(font, text)
+        return centerX - (iconWidth + gap + layout.width) * 0.5f
+    }
+
+    private fun left(font: BitmapFont, text: String, x: Float, y: Float, color: Color = INK) {
+        font.color = color
         layout.setText(font, text)
         font.draw(batch, layout, x, y + layout.height / 2f)
     }

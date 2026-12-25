@@ -13,12 +13,16 @@
     android:orientation="vertical"
     android:padding="24dp">
 
-    <Button
+    <ImageButton
         android:id="@+id/licenses_back"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:text="@string/licenses_back" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/bg_icon_button"
+        android:contentDescription="@string/licenses_back"
+        android:padding="12dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_arrow_back_24"
+        android:tooltipText="@string/licenses_back" />
 
     <TextView
         android:layout_width="match_parent"
