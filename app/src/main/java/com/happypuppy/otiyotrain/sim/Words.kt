@@ -107,10 +107,14 @@ data class Praise(val english: String, val hebrew: String) {
     companion object {
         const val LEVEL_COMPLETE_HEBREW = "שלב הושלם!"
 
+        private val THREE_STARS = Praise("Perfect!", "מושלם!")
+        private val TWO_STARS = Praise("Great job!", "כל הכבוד!")
+        private val ONE_STAR = Praise("You did it!", "הצלחת!")
+
         fun forStars(stars: Int): Praise = when (stars) {
-            3 -> Praise("Perfect!", "מושלם!")
-            2 -> Praise("Great job!", "כל הכבוד!")
-            else -> Praise("You did it!", "הצלחת!")
+            3 -> THREE_STARS
+            2 -> TWO_STARS
+            else -> ONE_STAR
         }
     }
 }

@@ -318,4 +318,32 @@ class LettersGameTest {
             assertNotEquals("Expected phonetic override for $letter", oldName, stripped)
         }
     }
+
+    @Test
+    fun praiseForStarsReusesPreallocatedInstances() {
+        assertTrue(Praise.forStars(3) === Praise.forStars(3))
+        assertTrue(Praise.forStars(2) === Praise.forStars(2))
+        assertTrue(Praise.forStars(1) === Praise.forStars(1))
+    }
+
+    @Test
+    fun drainEventsReturnsSharedEmptyListWhenNoEventsQueued() {
+        val game = newGame()
+        assertTrue(game.drainEvents() === emptyList<GameEvent>())
+    }
+
+    @Test
+    fun upcomingWordIdPeeksNextWordForAsyncPrefetching() {
+        val game = newGame(seed = 3)
+        for (wordNum in 1 until Levels.WORDS_PER_LEVEL) {
+            val expectedNext = game.upcomingWordId
+            assertTrue("Expected upcomingWordId for word $wordNum", expectedNext != null)
+            assertNotEquals("upcomingWordId should differ from current word", game.word.id, expectedNext)
+            game.spellWord()
+            assertEquals("upcomingWordId should remain stable during WORD_COMPLETE", expectedNext, game.upcomingWordId)
+            game.finishCelebration()
+            assertEquals("Next active word should match prefetched upcomingWordId", expectedNext, game.word.id)
+        }
+        assertEquals("Last word in level has no upcoming word in this level", null, game.upcomingWordId)
+    }
 }

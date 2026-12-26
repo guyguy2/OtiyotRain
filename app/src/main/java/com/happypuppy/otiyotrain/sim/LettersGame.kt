@@ -56,6 +56,8 @@ class LettersGame(
     val bubbles = mutableListOf<Bubble>()
     val config: LevelConfig get() = Levels.config(level)
     val targetLetter: Char? get() = word.hebrew.getOrNull(filled)
+    val upcomingWordId: String?
+        get() = if (wordNumber < Levels.WORDS_PER_LEVEL) wordQueue.firstOrNull()?.id else null
     val hintActive: Boolean get() = wrongOnLetter >= HINT_AFTER_WRONG || idle >= HINT_AFTER_SECONDS
 
     private val events = mutableListOf<GameEvent>()
@@ -103,7 +105,10 @@ class LettersGame(
         if (phase == Phase.LEVEL_COMPLETE) startLevel(level + 1)
     }
 
-    fun drainEvents(): List<GameEvent> = events.toList().also { events.clear() }
+    fun drainEvents(): List<GameEvent> {
+        if (events.isEmpty()) return emptyList()
+        return events.toList().also { events.clear() }
+    }
 
     fun update(dt: Float) {
         when (phase) {

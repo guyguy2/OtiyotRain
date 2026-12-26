@@ -33,19 +33,36 @@ data class OtiyotBounds(
 }
 
 object OtiyotUiControls {
+    /** Minimum touch target in Android dp for native views. */
     const val MIN_TOUCH_TARGET = 48f
+
+    /**
+     * Minimum touch target in libGDX world units so buttons stay >= 48dp on 360dp-wide phones
+     * under ExtendViewport(540f, 960f): 48dp * 540wu / 360dp = 72wu.
+     */
+    const val MIN_TOUCH_TARGET_WU = 72f
     const val MIN_GAP = 8f
 
-    const val PAUSE_SIZE = 68f
-    const val CLOSE_SIZE = 48f
+    const val PAUSE_SIZE = 72f
+    const val CLOSE_SIZE = 72f
     const val SETTINGS_CARD_WIDTH = 480f
     const val SETTINGS_CARD_HEIGHT = 780f
     const val SETTINGS_TITLE_OFFSET_FROM_TOP = 52f
     const val SETTINGS_CLOSE_INSET_RIGHT = 14f
+    const val SETTINGS_SOUND_WIDTH = 428f
+    const val SETTINGS_SOUND_HEIGHT = 72f
+    const val SETTINGS_SOUND_OFFSET_FROM_TOP = 170f
+    const val SETTINGS_LEVEL_WIDTH = 428f
+    const val SETTINGS_LEVEL_HEIGHT = 72f
+    const val SETTINGS_LEVEL_TOP_OFFSET = 294f
+    const val SETTINGS_LEVEL_STRIDE = 84f
+    const val SETTINGS_DONE_WIDTH = 280f
+    const val SETTINGS_DONE_HEIGHT = 78f
+    const val SETTINGS_DONE_BOTTOM_OFFSET = 32f
 
     const val TITLE_SETTINGS_WIDTH = 186f
     const val TITLE_ABOUT_WIDTH = 164f
-    const val TITLE_SECONDARY_HEIGHT = 66f
+    const val TITLE_SECONDARY_HEIGHT = 72f
     const val TITLE_SECONDARY_GAP = 16f
 
     val ALL: List<OtiyotControlSpec> = listOf(
@@ -81,8 +98,8 @@ object OtiyotUiControls {
             id = "settings_sound_toggle",
             contentDescription = "Toggle sound",
             tier = OtiyotControlTier.ICON_AND_LABEL,
-            minWidth = 428f,
-            minHeight = 68f,
+            minWidth = SETTINGS_SOUND_WIDTH,
+            minHeight = SETTINGS_SOUND_HEIGHT,
         ),
         OtiyotControlSpec(
             id = "pause_sound_toggle",
@@ -128,36 +145,61 @@ object OtiyotUiControls {
         ),
     )
 
-    fun titleSettingsBounds(centerX: Float, y: Float): OtiyotBounds {
+    fun titleSettingsX(centerX: Float): Float {
         val totalW = TITLE_SETTINGS_WIDTH + TITLE_SECONDARY_GAP + TITLE_ABOUT_WIDTH
-        return OtiyotBounds(
-            x = centerX - totalW * 0.5f,
-            y = y,
-            width = TITLE_SETTINGS_WIDTH,
-            height = TITLE_SECONDARY_HEIGHT,
-        )
+        return centerX - totalW * 0.5f
     }
 
-    fun titleAboutBounds(centerX: Float, y: Float): OtiyotBounds {
-        val totalW = TITLE_SETTINGS_WIDTH + TITLE_SECONDARY_GAP + TITLE_ABOUT_WIDTH
-        return OtiyotBounds(
-            x = centerX - totalW * 0.5f + TITLE_SETTINGS_WIDTH + TITLE_SECONDARY_GAP,
-            y = y,
-            width = TITLE_ABOUT_WIDTH,
-            height = TITLE_SECONDARY_HEIGHT,
-        )
-    }
+    fun titleAboutX(centerX: Float): Float =
+        titleSettingsX(centerX) + TITLE_SETTINGS_WIDTH + TITLE_SECONDARY_GAP
 
-    fun settingsCloseBounds(centerX: Float, cardTop: Float): OtiyotBounds {
-        val cardRight = centerX + SETTINGS_CARD_WIDTH * 0.5f
-        val cy = cardTop - SETTINGS_TITLE_OFFSET_FROM_TOP
-        return OtiyotBounds(
-            x = cardRight - SETTINGS_CLOSE_INSET_RIGHT - CLOSE_SIZE,
-            y = cy - CLOSE_SIZE * 0.5f,
-            width = CLOSE_SIZE,
-            height = CLOSE_SIZE,
-        )
-    }
+    fun settingsCloseX(centerX: Float): Float =
+        centerX + SETTINGS_CARD_WIDTH * 0.5f - SETTINGS_CLOSE_INSET_RIGHT - CLOSE_SIZE
+
+    fun settingsCloseY(cardTop: Float): Float =
+        cardTop - SETTINGS_TITLE_OFFSET_FROM_TOP - CLOSE_SIZE * 0.5f
+
+    fun titleSettingsBounds(centerX: Float, y: Float): OtiyotBounds = OtiyotBounds(
+        x = titleSettingsX(centerX),
+        y = y,
+        width = TITLE_SETTINGS_WIDTH,
+        height = TITLE_SECONDARY_HEIGHT,
+    )
+
+    fun titleAboutBounds(centerX: Float, y: Float): OtiyotBounds = OtiyotBounds(
+        x = titleAboutX(centerX),
+        y = y,
+        width = TITLE_ABOUT_WIDTH,
+        height = TITLE_SECONDARY_HEIGHT,
+    )
+
+    fun settingsCloseBounds(centerX: Float, cardTop: Float): OtiyotBounds = OtiyotBounds(
+        x = settingsCloseX(centerX),
+        y = settingsCloseY(cardTop),
+        width = CLOSE_SIZE,
+        height = CLOSE_SIZE,
+    )
+
+    fun settingsSoundBounds(centerX: Float, cardTop: Float): OtiyotBounds = OtiyotBounds(
+        x = centerX - SETTINGS_SOUND_WIDTH * 0.5f,
+        y = cardTop - SETTINGS_SOUND_OFFSET_FROM_TOP,
+        width = SETTINGS_SOUND_WIDTH,
+        height = SETTINGS_SOUND_HEIGHT,
+    )
+
+    fun settingsLevelBounds(centerX: Float, cardTop: Float, index: Int): OtiyotBounds = OtiyotBounds(
+        x = centerX - SETTINGS_LEVEL_WIDTH * 0.5f,
+        y = cardTop - SETTINGS_LEVEL_TOP_OFFSET - index * SETTINGS_LEVEL_STRIDE,
+        width = SETTINGS_LEVEL_WIDTH,
+        height = SETTINGS_LEVEL_HEIGHT,
+    )
+
+    fun settingsDoneBounds(centerX: Float, cardBottom: Float): OtiyotBounds = OtiyotBounds(
+        x = centerX - SETTINGS_DONE_WIDTH * 0.5f,
+        y = cardBottom + SETTINGS_DONE_BOTTOM_OFFSET,
+        width = SETTINGS_DONE_WIDTH,
+        height = SETTINGS_DONE_HEIGHT,
+    )
 
     /** Symmetric max width available for a centered Settings title without nearing the close X. */
     fun settingsTitleSymmetricWidth(centerX: Float, cardTop: Float): Float {

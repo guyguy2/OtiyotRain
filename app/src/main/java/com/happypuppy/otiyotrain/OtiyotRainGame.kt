@@ -108,6 +108,8 @@ class OtiyotRainGame(
             Action.PLAY -> {
                 renderer.reset()
                 game.start(startLevel)
+                renderer.prefetchPicture(game.word.id)
+                renderer.prefetchPicture(game.upcomingWordId)
             }
             Action.OPEN_SETTINGS -> game.openSettings()
             Action.CLOSE_SETTINGS -> game.closeSettings()
@@ -121,7 +123,11 @@ class OtiyotRainGame(
                 saveBestScore()
                 game.goHome()
             }
-            Action.NEXT_LEVEL -> game.nextLevel()
+            Action.NEXT_LEVEL -> {
+                game.nextLevel()
+                renderer.prefetchPicture(game.word.id)
+                renderer.prefetchPicture(game.upcomingWordId)
+            }
             Action.ABOUT -> openAbout()
             Action.LEARN -> openLearn(soundOn)
             Action.SAY_WORD -> if (soundOn) speaker.speak(game.word.hebrew)
@@ -142,11 +148,14 @@ class OtiyotRainGame(
     override fun render() {
         val rawDt = Gdx.graphics.deltaTime
         val dt = minOf(rawDt, 0.05f)
+        renderer.stepAssetLoading()
         if (startupSplash.isActive) {
             startupSplash.step(rawDt, reducedMotion)
         } else {
             game.update(dt)
-            for (event in game.drainEvents()) {
+            val events = game.drainEvents()
+            for (i in 0 until events.size) {
+                val event = events[i]
                 renderer.onEvent(event)
                 when (event) {
                     is GameEvent.Correct -> play("pop")
@@ -155,6 +164,7 @@ class OtiyotRainGame(
                         play("word")
                         if (soundOn) speaker.speak(event.word.hebrew)
                         saveBestScore()
+                        renderer.prefetchPicture(game.upcomingWordId)
                     }
                     is GameEvent.LevelComplete -> play("level")
                 }

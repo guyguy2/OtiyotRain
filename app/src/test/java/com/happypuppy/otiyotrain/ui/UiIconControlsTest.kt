@@ -47,4 +47,57 @@ class UiIconControlsTest {
         val titleWidth = OtiyotUiControls.settingsTitleSymmetricWidth(centerX, cardTop)
         assertTrue("Settings title clearance ($titleWidth) must be generous", titleWidth >= 280f)
     }
+
+    @Test
+    fun libgdxControlsMeet48dpPhysicalTargetOn360dpPhone() {
+        // ExtendViewport(540f, 960f) maps 540 wu to 360 dp -> 1 wu = 0.667 dp -> 48 dp requires 72 wu.
+        val minWuFor48dpOn360dp = 48f * 540f / 360f
+        val libgdxControls = OtiyotUiControls.ALL.filterNot { it.id.startsWith("activity_") }
+        assertTrue("Expected libGDX controls in registry", libgdxControls.isNotEmpty())
+        for (spec in libgdxControls) {
+            assertTrue(
+                "${spec.id} width ${spec.minWidth} wu must be >= $minWuFor48dpOn360dp wu (48dp on 360dp phone)",
+                spec.minWidth >= minWuFor48dpOn360dp,
+            )
+            assertTrue(
+                "${spec.id} height ${spec.minHeight} wu must be >= $minWuFor48dpOn360dp wu (48dp on 360dp phone)",
+                spec.minHeight >= minWuFor48dpOn360dp,
+            )
+        }
+    }
+
+    @Test
+    fun settingsControlsDoNotOverlapAndStayInsideCard() {
+        val centerX = 270f
+        val cardBottom = 90f
+        val cardTop = cardBottom + OtiyotUiControls.SETTINGS_CARD_HEIGHT
+        val cardLeft = centerX - OtiyotUiControls.SETTINGS_CARD_WIDTH * 0.5f
+        val cardRight = centerX + OtiyotUiControls.SETTINGS_CARD_WIDTH * 0.5f
+
+        val targets = buildList {
+            add("close" to OtiyotUiControls.settingsCloseBounds(centerX, cardTop))
+            add("sound" to OtiyotUiControls.settingsSoundBounds(centerX, cardTop))
+            for (i in 0 until 5) {
+                add("level_${i + 1}" to OtiyotUiControls.settingsLevelBounds(centerX, cardTop, i))
+            }
+            add("done" to OtiyotUiControls.settingsDoneBounds(centerX, cardBottom))
+        }
+
+        for ((name, rect) in targets) {
+            assertTrue("$name width >= 72 wu", rect.width >= OtiyotUiControls.MIN_TOUCH_TARGET_WU)
+            assertTrue("$name height >= 72 wu", rect.height >= OtiyotUiControls.MIN_TOUCH_TARGET_WU)
+            assertTrue(
+                "$name must fit inside Settings card",
+                rect.x >= cardLeft && rect.right <= cardRight && rect.y >= cardBottom && rect.top <= cardTop,
+            )
+        }
+
+        for (i in targets.indices) {
+            for (j in i + 1 until targets.size) {
+                val (nameA, rectA) = targets[i]
+                val (nameB, rectB) = targets[j]
+                assertFalse("$nameA and $nameB must not overlap", rectA.overlaps(rectB))
+            }
+        }
+    }
 }

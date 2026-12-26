@@ -30,17 +30,23 @@ class AndroidLauncher : AndroidApplication() {
         super.onCreate(savedInstanceState)
         configureEdgeToEdgeSystemBars()
         tts = TextToSpeech(applicationContext) { status ->
-            val engine = tts
-            if (status == TextToSpeech.SUCCESS && engine != null) {
-                // Stays silent when the device has no Hebrew voice.
-                val result = engine.setLanguage(Locale.forLanguageTag("he-IL"))
-                hebrewReady = result >= TextToSpeech.LANG_AVAILABLE
-                Log.i("OtiyotRain", "Hebrew TTS setLanguage result=$result")
-                engine.setSpeechRate(0.8f)
+            runOnUiThread {
+                val engine = tts
+                if (!isDestroyed && status == TextToSpeech.SUCCESS && engine != null) {
+                    // Stays silent when the device has no Hebrew voice.
+                    val result = engine.setLanguage(Locale.forLanguageTag("he-IL"))
+                    engine.setSpeechRate(0.8f)
+                    hebrewReady = result >= TextToSpeech.LANG_AVAILABLE
+                    Log.i("OtiyotRain", "Hebrew TTS setLanguage result=$result")
+                }
             }
         }
         val speaker = WordSpeaker { word ->
-            if (hebrewReady) tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "word")
+            runOnUiThread {
+                if (!isDestroyed && hebrewReady) {
+                    tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "word")
+                }
+            }
         }
         val animationsOff =
             Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -67,6 +73,7 @@ class AndroidLauncher : AndroidApplication() {
     }
 
     override fun onDestroy() {
+        hebrewReady = false
         tts?.shutdown()
         tts = null
         super.onDestroy()
